@@ -55,9 +55,11 @@ Difference between SIGTERM and SIGKILL?
 **Goal:** Understand how an image is built, layer by layer.
 - Read: [Dockerfile reference](https://docs.docker.com/engine/reference/builder/)
 - Understand each instruction: `FROM`, `RUN`, `COPY`, `WORKDIR`, `EXPOSE`, `CMD`
+Understand: "penultimate stable version" means a pinned tag, not alpine/debian bare and not latest — e.g. check the current stable release, then pin the one before it explicitly (FROM debian:12.x style, not FROM debian). Re-verify this version number right before your final build, since it changes over time.
 - Understand: every instruction creates a new **layer**, and Docker caches layers — this is why instruction *order* matters (put things that change rarely, like `apt install`, before things that change often, like `COPY .`).
 
 **Mini-task:** Write a Dockerfile that installs `nginx` on Debian and prints "hello" on start. Build it (`docker build -t test .`) and run it.
+Also create a .dockerignore next to this Dockerfile and add anything that shouldn't be copied into the build context (.git, local secrets, node_modules, etc.) — the subject's example tree shows one per service.
 
 ---
 
@@ -150,12 +152,36 @@ Why bridge is used in Inception.
 ---
 
 # 📅 Day 5 — Docker Compose Basics
+Inception-specific Compose rules
+
+Understand:
+
+services
+build
+container_name
+networks
+volumes
+environment
+env_file
+secrets
+restart
+depends_on
+
+Then run:
+
+docker compose config
+
+and learn how to detect configuration mistakes before starting the stack.
+
+Your roadmap already introduces depends_on vs service readiness, which is good.
+
 **Goal:** Learn to orchestrate multiple containers as one stack.
 - Read: [Compose file reference](https://docs.docker.com/reference/compose-file/)
 - Read: [Compose — Getting started](https://docs.docker.com/compose/gettingstarted/)
 - Learn:
 
 healthcheck
+
 
 restart:
   no
@@ -172,6 +198,8 @@ and
 service readiness.
 - Understand: `services:`, `build:`, `environment:` / `env_file:`, `depends_on:`, `restart:` policies (`on-failure`, `always`).
 - Key question: *"What's the difference between `depends_on` and actually waiting for a service to be ready?"* (spoiler: `depends_on` only waits for the container to *start*, not for MariaDB to actually accept connections — you'll need to handle that yourself in Day 9).
+
+- Understand: Each service's image: name in docker-compose.yml matches its service name exactly (the subject requires "each Docker image must have the same name as its corresponding service") — check this with docker compose config and docker images.
 
 **Mini-task:** Write a `docker-compose.yml` with two dummy services (e.g. two `alpine sleep`-based test containers — just for practice, not your real project) on a shared network, and bring them up with `docker compose up`.
 
@@ -230,20 +258,34 @@ How do you inspect a volume?
 ---
 
 # 📅 Day 6 — Volumes & Persistent Data
-**Goal:** Understand how to keep data alive across container restarts, and how to pin a named volume to a specific host folder (required by the subject).
-- Read: [Docker storage — Volumes](https://docs.docker.com/engine/storage/volumes/)
-- Understand: **named volumes** are managed by Docker; **bind mounts** map a host path directly. The subject wants named volumes, but *physically stored* at `/home/<login>/data` — you get both by using `driver_opts` with a `local` driver:
-```yaml
-volumes:
-  wordpress_data:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: /home/<login>/data/wordpress
-```
-**Mini-task:** Create a named volume this way, mount it into a container, write a file inside the container, then check that the file appears in `/home/<login>/data/wordpress` on the host.
+Goal: Understand Docker named volumes, persistence, and the exact Inception volume requirement.
 
+Learn:
+
+Named volume vs bind mount
+Volume lifecycle
+How containers mount volumes
+Why WordPress files need persistence
+Why MariaDB data needs persistence
+How Docker manages named volumes
+How the Inception requirement /home/<login>/data interacts with named volumes
+Ownership/permissions: the UID that MariaDB/WordPress run as inside the container must actually be able to write to /home/<login>/data/... on the host. Check this explicitly — a root-owned or wrong-permission host directory is a common silent failure (container starts, but can't write, and you won't always get an obvious error).
+
+Mini-task:
+
+docker volume create test_volume
+docker volume inspect test_volume
+
+
+Run a container using it:
+
+docker run --rm -v test_volume:/data alpine sh
+
+Create a file inside /data, destroy the container, create another container using the same volume, and verify that the file remains.
+After creating test_volume, deliberately chown the host-side directory to a different, non-matching UID and confirm the container fails or misbehaves — so you recognize this failure mode later on the real stack.
+
+
+IMPORTANT: Before implementing the final Inception volumes, verify the exact evaluator interpretation of the subject's "named volumes" + /home/<login>/data requirement. Do not assume a bind-backed volume is automatically acceptable because the subject explicitly says bind mounts are not allowed.
 ---
 
 # 📅 Day 7 — Secrets & Environment Variables
@@ -251,8 +293,26 @@ volumes:
 - Read: [Compose — Using secrets](https://docs.docker.com/compose/how-tos/use-secrets/)
 - Read: [The Twelve-Factor App — Config](https://12factor.net/config)
 - Understand: `.env` is fine for **non-sensitive** config (domain name, DB names). Real passwords go through **Docker secrets**, mounted read-only at `/run/secrets/<name>` inside the container — your entrypoint script reads them with `$(cat /run/secrets/db_password)`.
+Understand: ENV and ARG values in a Dockerfile get baked into the image's layer history — visible forever via docker history <image>, even if you never print them. This means secrets must never pass through ENV/ARG at build time, only get read at runtime from /run/secrets/<name> (mounted via the secrets: block). .env is for non-secret config only (domain name, DB name, usernames) — not passwords, even "temporarily."
 
 **Mini-task:** Add a `secrets:` block to a test compose file, mount a fake password file, and write a one-line entrypoint script that prints its content (then imagine using that value instead of printing it).
+Build a throwaway image using ARG DB_PASSWORD=test123, then run docker history <image> and confirm the value is visible in a layer — this is why ARG/ENV for secrets is banned.
+Check that no credentials are accidentally committed:
+
+git status
+git grep -n -i "password"
+git grep -n -i "secret"
+git log -p
+
+Then verify:
+
+passwords are not in Dockerfiles
+passwords are not in Git history
+.env is handled correctly
+secrets are mounted where needed
+.gitignore protects local credentials
+
+This is important because the subject explicitly says credentials/passwords in the Git repository can result in failure.
 
 ---
 
@@ -292,7 +352,33 @@ exec mysqld_safe   # or exec mysqld, so it becomes PID 1
 - Understand: check "has this already been initialized?" **before** doing setup, so restarts don't wipe/recreate data.
 
 **Mini-task:** Write this entrypoint for your real `mariadb` service. Start it twice in a row and confirm the second start doesn't reset your data.
+Failure simulation
 
+Test:
+
+First start
+    ↓
+MariaDB initializes
+    ↓
+Create database/users
+    ↓
+Stop container
+    ↓
+Start again
+    ↓
+NO reinitialization
+    ↓
+Existing data remains
+
+Then:
+
+create a test database/table
+restart MariaDB
+verify it still exists
+recreate the container
+verify it still exists
+
+This gives you something concrete to explain during defense.
 ---
 
 # 📅 Day 10 — PHP-FPM & the FastCGI Protocol
@@ -325,6 +411,33 @@ exec mysqld_safe   # or exec mysqld, so it becomes PID 1
 - Key point: PHP-FPM must listen on `0.0.0.0:9000` (not `127.0.0.1`), otherwise the nginx *container* can't reach it over the docker network.
 
 **Mini-task:** Install php-fpm alone in a test container, check with `netstat`/`ss` that it's listening on 9000.
+after PHP-FPM is running:
+
+ss -lntp
+
+Verify:
+
+0.0.0.0:9000
+
+Then understand:
+
+Browser
+   ↓
+NGINX :443
+   ↓
+FastCGI
+   ↓
+PHP-FPM :9000
+   ↓
+WordPress
+   ↓
+MariaDB
+
+You already have this architecture in the roadmap.
+
+Add a defense question:
+
+Why can't NGINX simply execute PHP itself?
 
 ---
 
@@ -379,6 +492,24 @@ ssl_certificate_key
 
 ssl_protocols
 
+Verify forbidden TLS versions
+
+Test:
+
+openssl s_client -connect localhost:443 -tls1
+openssl s_client -connect localhost:443 -tls1_1
+openssl s_client -connect localhost:443 -tls1_2
+openssl s_client -connect localhost:443 -tls1_3
+
+Expected:
+
+TLS 1.0  → FAIL
+TLS 1.1  → FAIL
+TLS 1.2  → SUCCESS
+TLS 1.3  → SUCCESS
+
+The subject specifically requires TLS 1.2 or 1.3 only.
+
 ---
 
 # 📅 Day 13 — Full Stack Integration
@@ -390,6 +521,43 @@ ssl_protocols
 **Mini-task:** `make` from a clean state, then open `https://<login>.42.fr` in a browser and confirm the WordPress site loads and `/wp-admin` login works.
 
 docker compose config
+
+Inception architecture audit
+
+Verify:
+
+                    HTTPS :443
+                         │
+                         ▼
+                    ┌─────────┐
+                    │  NGINX  │
+                    └────┬────┘
+                         │
+                    FastCGI :9000
+                         │
+                         ▼
+                  ┌─────────────┐
+                  │  WordPress  │
+                  │  + PHP-FPM  │
+                  └──────┬──────┘
+                         │
+                      MySQL
+                         │
+                         ▼
+                    ┌─────────┐
+                    │ MariaDB │
+                    └─────────┘
+
+Then verify:
+
+NGINX is the only public entry point
+only port 443 is exposed externally
+WordPress has no NGINX
+MariaDB has no NGINX
+each service has its own container
+all containers use the same Docker network
+
+Those requirements come directly from the mandatory section.
 
 ---
 
@@ -426,6 +594,11 @@ Verify every requirement before hardening.
 
 ✓ Browser loads correctly
 
+ .dockerignore present per service
+ Image name matches service name
+ No ARG/ENV used for secrets — docker history clean
+ Host volume directories have correct ownership/permissions
+
 Mini-task:
 
 Destroy every container.
@@ -456,6 +629,48 @@ How do you verify persistence?
 
 How do you verify TLS?
 
+📋 Inception Subject Compliance Audit
+Docker
+ VM is used
+ Docker Compose is used
+ Custom Dockerfile for each service
+ Alpine/Debian base image
+ No ready-made service images
+ No latest tag
+ No network: host
+ No links
+ No infinite loop
+ No tail -f
+ No sleep infinity
+Services
+ NGINX dedicated container
+ WordPress + PHP-FPM dedicated container
+ MariaDB dedicated container
+ NGINX only entry point
+ Only HTTPS/443 externally
+Security
+ TLS 1.2/1.3 only
+ No passwords in Dockerfiles
+ .env exists
+ Secrets properly handled
+ No credentials in Git
+ WordPress admin username doesn't contain admin
+Persistence
+ WordPress database persists
+ WordPress files persist
+ Correct named-volume implementation
+ Data survives container deletion
+Domain
+ <login>.42.fr
+ /etc/hosts configured
+ Domain reaches VM
+Containers
+ Containers restart after crash
+ PID 1 is the actual service
+ No hacky keep-alive command
+
+These requirements are all directly reflected in the subject.
+
 ---
 
 # 📅 Day 14 — Hardening, Restart Policies & Testing
@@ -467,6 +682,30 @@ How do you verify TLS?
 
 **Mini-task:** `docker kill` each container one at a time and confirm it auto-restarts and data survives.
 
+Full destruction test
+
+docker compose down
+docker system prune
+
+Then rebuild from your repository:
+
+make
+
+Verify:
+
+database still exists
+WordPress files still exist
+website works
+login works
+HTTPS works
+services communicate
+volumes persist
+
+The goal is:
+
+If I give my repository to another 42 student on a fresh VM, can they make the entire infrastructure work?
+
+That's the standard you want.
 ---
 
 # 📅 Day 15 — Documentation & Defense Prep
@@ -504,8 +743,93 @@ How do you verify TLS?
 
 ---
 
-## 🎁 Bonus (only after Day 14 is perfect)
-Once the mandatory checklist is airtight, spend extra day(s) on: Redis cache, FTP server, a static site (no PHP), Adminer, and one service of your choice — each with its own Dockerfile/container, same rules (no `latest`, no hardcoded secrets, real PID 1).
+# Day 16 — Full Inception Defense Simulation
+
+Goal:
+Be able to defend the entire project without relying on notes.
+
+1. Architecture
+   - Explain NGINX → PHP-FPM → WordPress → MariaDB
+   - Explain Docker network
+   - Explain volumes
+
+2. Docker
+   - Image vs container
+   - Dockerfile
+   - Layers
+   - PID 1
+   - ENTRYPOINT vs CMD
+   - Why tail -f is forbidden
+
+3. Networking
+   - Docker DNS
+   - Bridge network
+   - Why network: host is forbidden
+   - Why only NGINX exposes port 443
+
+4. MariaDB
+   - Initialization
+   - Users
+   - Privileges
+   - Persistence
+   - Idempotency
+
+5. WordPress
+   - WP-CLI
+   - wp-config.php
+   - PHP-FPM
+   - FastCGI
+
+6. NGINX
+   - TLS
+   - server_name
+   - location
+   - fastcgi_pass
+   - certificates
+
+7. Security
+   - .env
+   - secrets
+   - Git history
+   - passwords
+   - admin username restriction
+
+8. Break the project
+   - Kill MariaDB
+   - Kill WordPress
+   - Kill NGINX
+   - Restart everything
+   - Verify persistence
+
+9. Modification challenge
+   - Change database name
+   - Change domain
+   - Change a configuration
+   - Add/change a user
+   - Rebuild without AI
+
+10. Final question:
+    "Explain your entire project from scratch in 10 minutes."
+
+    ---
+
+## 🎁 Then Bonus — NEW Day 17+
+
+Only after Day 16 passes.
+
+Your current bonus section is fine.
+
+I would order it:
+
+Day 17 — Redis
+Day 18 — FTP
+Day 19 — Static website
+Day 20 — Adminer
+Day 21 — Your own service
+
+But don't necessarily spend five full days if you can complete them faster.
+
+Remember: the official subject says mandatory must be perfect before bonus is evaluated.
 
 ---
 
