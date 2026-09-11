@@ -1,0 +1,7 @@
+ - Process : is a running instance of a program. You can see running processes with : "ps aux"
+
+ - PID : (process id) is unsigned integer, Every running process has a unique PID.
+    * PID 1 is special :On a normal Linux system, PID 1 is the first userspace process started by the kernel.
+    * Parent Process: Processes can create other processes. For example: bash ─> ./program. try: ps -ef . 
+        PID → ID of this process
+        PPID → ID of its parent
