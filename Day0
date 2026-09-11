@@ -2,6 +2,22 @@
 
  - PID : (process id) is unsigned integer, Every running process has a unique PID.
     * PID 1 is special :On a normal Linux system, PID 1 is the first userspace process started by the kernel.
-    * Parent Process: Processes can create other processes. For example: bash ─> ./program. try: ps -ef . 
+    * Parent Process: Processes can create other processes. For example: bash ─> ./program. try: ps -ef e every f format.
         PID → ID of this process
         PPID → ID of its parent
+
+ - Foreground Process : A process that is running in the foreground of a terminal. It can receive input from the user and can be controlled by the terminal. like "sleep 30"
+ - Background Process : A process that is running in the background of a terminal. It does not receive input from the user and cannot be controlled by the terminal. like "sleep 30 &"
+
+ - Deamon Process : A process that runs in the background that provides a service. and is not associated with a terminal. It is usually started by the system and runs continuously, performing specific tasks. Examples include web servers, database servers, and system monitoring tools.
+ for example : nginx, php-fpm, mariaDB, redis, etc.
+
+ - Signals : Signals are a form of inter-process communication used in Unix. They are used to notify a process that a specific event has occurred. Signals can be sent by the kernel, other processes, or the process itself. Each signal has a unique number and name, and processes can handle signals in different ways, such as ignoring them, catching them with a signal handler, to see it "kill - l"
+    * SIGTERM = 15 : Termination signal. It is a polite way to ask a process to terminate. The process can catch this signal and perform cleanup operations before exiting. kill -SIGTERM <PID>.
+    * SIGKILL = 9 : Kill signal. It is a forceful way to terminate a process. The process cannot catch this signal, and it will be terminated immediately. kill -SIGKILL <PID>.
+
+ - PID 1 is the main process inside a Docker container. The container stays running while its main process is running. If PID 1 exits, the container stops. That's why the real service should be the main process instead of using something like sleep infinity just to keep the container alive.
+    to test this :
+        "docker run -it debian bash"
+        "ps -ef"
+        you will see that PID 1 is bash. Now, if you exit the bash shell, the container will stop running.
