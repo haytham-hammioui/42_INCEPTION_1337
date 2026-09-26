@@ -19,5 +19,6 @@
  - PID 1 is the main process inside a Docker container. The container stays running while its main process is running. If PID 1 exits, the container stops. That's why the real service should be the main process instead of using something like sleep infinity just to keep the container alive.
     to test this :
         "docker run -it debian bash"
+        "aapt-get update && apt-get install -y procps"
         "ps -ef"
         you will see that PID 1 is bash. Now, if you exit the bash shell, the container will stop running.

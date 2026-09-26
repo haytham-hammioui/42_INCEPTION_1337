@@ -1,0 +1,40 @@
+ - Docker is a tool designed to allow you to build, deploy and run applications in an isolated and consistent manner across different machines and operating systems. This process is done using "CONTAINERS".
+ 
+ - Container : is a way to package application with all the necessary dependencies and configurations together in a single unit that can run consistently across different environments. Containers are lightweight,
+    portable: easy to shared and move around, and provide a consistent runtime environment for applications. They share the host operating system's kernel but run in isolated user spaces,
+    allowing multiple containers to run on the same host without interfering with each other.
+    - Container live in containers repository. You can find many pre-built containers in public repositories like "DockerHub", or you can create your own custom containers. 
+    - Before containers, developers faced many problems in application development, such as different installation processes on each OS environment. An application might work perfectly on a developer's machine but fail 
+     on another machine, with many steps where something could go wrong. This led developers to use VMs, but VMs are heavy and resource-intensive.
+    - after containers,do not have to install any of the dependencies on the host machine, because the container is own isolated environment with linux based images, packaged with all needed configurations and dependencies.
+     This makes it easy to run the application on any machine that has Docker installed, and one cammand to insall and run the application. run the same app with 2 different versions on the same machine without any conflicts.
+     The containers making it easy to share and deploy applications across different environments, and they are also more efficient than VMs in terms of resource usage.
+
+ - is a container a VM? : first, VM has its own operating system kernel, A container is different he shares the host operating system kernel, is a normal process running on the host operating system.
+   - but why feel like another machine(file system, network, users, processes, etc.)? : this is because containers use a technology called "namespaces";
+      -namespaces: is a feature of the Linux kernel that provides isolation for various system resources, such as process IDs, network interfaces and ip address, and file systems. Each container runs in its own namespace, which means that it has
+       its own isolated view of these resources, on resume "Namespaces control what a process can SEE.". 
+         Namespaces
+         │
+         ├── Processes → which processes can I see?
+         ├── Network   → which network interfaces can I see?
+         ├── Mounts    → which filesystem/mounts can I see?
+         ├── Hostname  → what hostname do I see?
+         └── Users     → which user IDs do I see?
+
+   - what happens if container a goas crazy and consumes all the resources of the host machine? : this is where "cgroups" come in. 
+      - cgroups: is a feature of the Linux kernel that allows you to limit and prioritize the resources (CPU, memory, disk I/O, etc.) that a process or group of processes can use. Each container runs in its own cgroup,
+       which means that it can be limited in terms of the resources it can consume. This prevents a single container from consuming all the resources of the host machine and affecting other containers or processes running on the same host.
+
+ "docker run -t debian bash
+  inside the container:
+      apt update
+      apt install -y procps
+      ps aux
+   outside the container:
+      docker ps
+   return to the container:
+      exit
+   outside the container:
+      docker ps : you will see that the container is stopped, because the pid 1 process is exited so the container is stopped.
+  "
