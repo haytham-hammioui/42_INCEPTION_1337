@@ -1,0 +1,63 @@
+ - Docker image: is a template that contains a set of instructions for creating a Docker container. It includes the application code,
+     libraries, dependencies, and configuration files needed to run the application, container running instance created from the image.
+ - Docker file: is a text file that contains a set of instructions for building a Docker image. It specifies the base image, application
+     code, dependencies, and any other necessary configurations.
+    for example:
+    ```
+        FROM debian:13
+
+        RUN apt-get update
+        RUN apt-get install -y nginx
+
+        CMD ["nginx", "-g", "daemon off;"]   
+    ```
+ - Conceptually:
+    ```
+        Dockerfile
+            │
+            │ docker build
+            ▼
+          Image
+            │
+            │ docker run
+            ▼
+         Container
+    ```
+ - instructions in Dockerfile:
+    * FROM : "FROM debian:13" : specifies the base image to use for the Docker image. provides a userspace and filesystem for the container.
+    * RUN : "RUN apt-get update" : executes a command in the shell during the build process of the Docker image. 
+            "RUN apt-get install -y nginx" : installs the nginx package in the image.
+    * COPY : "COPY ./index.html /var/www/html/index.html" : copies a file from the host machine to the Docker image during the build process.
+    * WORKDIR : "WORKDIR /var/www/html" : sets the working directory for any subsequent commands in the Dockerfile, After that, subsequent 
+                relevant instructions operate relative to /var/www/html
+    * EXPOSE : "EXPOSE 80" : informs Docker that the container will listen on port 80 at runtime. but it does not actually publish the port. 
+                To publish the port, you need to use the -p flag when running the container.
+    * CMD : "CMD ["nginx", "-g", "daemon off;"]" : specifies the command to run when the container starts. In this case, docker starts the nginx 
+             so become the main process pid 1, nginx has the daemon behavior work in background, but the "-g daemon off;" option tells nginx to run
+             in the foreground, so it will not exit and keep the container running.
+
+ - Docker images are built in layers. Each instruction in the Dockerfile creates a new layer in the image. Layers are cached, so if you rebuild the image
+   and an instruction hasn't changed, Docker will reuse the cached layer instead of rebuilding it. This makes building images faster and more efficient.
+   ```
+        ┌──────────────────────────────┐
+        │ COPY index.html ...          │ ← Layer
+        ├──────────────────────────────┤
+        │ RUN apt install nginx        │ ← Layer
+        ├──────────────────────────────┤
+        │ RUN apt update               │ ← Layer
+        ├──────────────────────────────┤
+        │ Debian base image            │ ← Base layers
+        └──────────────────────────────┘
+                    IMAGE
+    ```
+ - docker file order matters, because each instruction creates a new layer, and layers are cached. If you change an instruction in the middle of the Dockerfile,
+  all subsequent instructions will be rebuilt, even if they haven't changed. Therefore, it's important to order your instructions in a way that minimizes 
+  the number of layers that need to be rebuilt when you make changes to your Dockerfile.
+
+ - .dockerignore : is a file that specifies which files and directories should be ignored when building a Docker image. It works similarly to a .gitignore file.
+
+#to build the docker file use the following command: "sudo docker build -t test"
+#then "sudo docker images" to check if the image is created or not
+#to run the image use the following command: "sudo docker run --name day2-nginx -p 8080:80 test"
+#then "docker ps" to check if the container is running or not or visit "http://localhost:8080/test.txt" to check if the file is copied or not
+# to stop the container use the following command: "sudo docker stop day2-nginx"
