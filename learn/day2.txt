@@ -61,3 +61,49 @@
 #to run the image use the following command: "sudo docker run --name day2-nginx -p 8080:80 test"
 #then "docker ps" to check if the container is running or not or visit "http://localhost:8080/test.txt" to check if the file is copied or not
 # to stop the container use the following command: "sudo docker stop day2-nginx"
+
+
+
+PART 2: -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+ - image layers: are read-only files, and they can be shared between multiple containers, if a one container could directly modify the shared image layer, it would affect 
+   all other containers that are using that layer. To prevent this, Docker uses a "writable layer".
+    - writable layer: each container has its own writable layer on top of the image layers. when a container change or add a layer, it is stored in the writable layer, 
+      and it does not affect the underlying image layers or other containers. This allows multiple containers to share the same image layers while still being able to
+      make changes to their own writable layer without affecting other containers.
+
+ - overlay fs: lets unix combin multiple file systems into a single file system, example: 
+   ```
+     -------------------------------------------------------            ---------------------------
+    |  layer 1: run apt-get update                          |  \       | upperdir = writable layer | \
+     -------------------------------------------------------    \       ---------------------------   \
+     -------------------------------------------------------     \            +                        \          ---------------------------------------------------------
+    |  layer 2: run apt-get install -y nginx                |  ------->\                 ----------------------> | overlay layer = the final layer that the container sees |
+     -------------------------------------------------------     /      \------------   /                         ---------------------------------------------------------                              
+     -------------------------------------------------------    /       |  lowerdir  | /
+    |  layer 3: copy index.html to /var/www/html/index.html |  /         ------------
+     -------------------------------------------------------
+   
+   ```
+  - Multiple containers can share the same image because image layers are read-only. Each container uses those shared layers and gets its own writable container layer
+   for its changes.
+
+  - docker build cache: Docker caches the layers of an image during the build process. When you rebuild an image, Docker checks if any of the instructions in 
+   the Dockerfile have changed.
+   If an instruction hasn't changed, Docker will reuse the cached layer instead of rebuilding it. This makes building images faster and more efficient.
+
+  - docker history: Docker keeps a history of all the layers that make up an image. You can view the history of an image using the "docker history image_name" command. This shows you
+   the commands that were used to create each layer, as well as the size of each layer.
+
+  - docker image inspect: You can use the "docker image inspect image_name" command to view detailed information about an image, including its layers, configuration, and metadata.
+    This can be useful for troubleshooting and understanding how an image was built.
+ 
+  - command : "docker run image_name" = docker creates "docker create --name any_name -p 8080:80 image_name: to check: "docker ps -a"" + docker starts "docker start container_name: to check: "docker ps"" +
+               docker attaches the container to the terminal "docker attach container_name".
+      - If you want to run a container in the background, you can use the "-d" flag with the "docker run" command.
+      -docker stop: "docker stop container_name" stops a running container.to check: "docker ps" you will see the container is exited. This sends a SIGTERM signal to the main process in the container, allowing
+       it to gracefully shut down. If the process does not terminate within a certain time frame, Docker will send a SIGKILL signal to forcefully stop the container.
+      - docker pause: "docker pause container_name" pauses a running container. This suspends all processes in the container, effectively freezing its state.
+       The container can be resumed later using the "docker unpause container_name" command.to check: "docker ps" you will see the container is paused. 
+      - doker remove: "docker rm container_name" removes a stopped container from the system. This frees up resources and disk space. You can only remove containers that are not running. but dont remove the image.
+       to remove the image use "docker rmi image_name"
