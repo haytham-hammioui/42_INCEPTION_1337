@@ -1,0 +1,15 @@
+ - why "tail -f /dev/null" or "sleep infinity" or "script shell" is forbiden in inception? because it will keep the container running indefinitely, 
+  which can lead to resource exhaustion and make it difficult to manage your containers. the container is supposed to run a specific task or service, 
+  and once that task is complete, the container should exit. 
+    imagine : someone run tail -f as main process and another process is nginx everything looks okey but if nginx crashe, the container
+            not dead because the main process is still alive 
+
+ - we need script shell to configure the container and provides cleaner multi-steps logic in dockerfile and optimized image sizes, but if we do in dockerfile
+  "RUN {"/script.sh"}", the main process is a shell that waits for user input, which means the container will not exit until the user manually stops it,
+  but if we finish the script by "exec nginx -g deamon off;" here the main process shell will be replaced by nginx and the container will exit when 
+  nginx exits.
+
+ - the real serviceshould remain in the foreground, and the main process should be the service itself.
+
+ - Zombie processe : It's a terminated process, isn't a process actively consuming CPU or memory, but it still has an entry in the process table. This can happen
+                    when a child process has completed execution, but its parent process has not yet read its exit status.
