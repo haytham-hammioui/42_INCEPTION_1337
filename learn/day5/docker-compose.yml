@@ -1,0 +1,21 @@
+services:
+
+  first:
+    image: alpine
+    container_name: first
+    command: ["sleep", "1000"]
+    networks:
+      - testnet
+
+  second:
+    image: alpine
+    container_name: second
+    command: ["sleep", "1000"]
+    depends_on:
+      - first
+    networks:
+      - testnet
+
+networks:
+  testnet:
+    driver: bridge

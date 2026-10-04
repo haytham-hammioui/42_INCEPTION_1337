@@ -1,0 +1,164 @@
+ - docker compose : is a tool for defining and running multi-container Docker applications. lets you describe and manage 
+ multi-container applications using a simple YAML file called "docker-compose.yml". 
+  - without docker compose, you would have to manually start each container and manage their dependencies and configurations.
+  - compose file are written in YAML format, identation is important for readability and structure.
+  - sections:
+    - services: defines the services (containers) that make up your application.
+        ```
+         services:
+           nginx
+        ```
+    - build: specifies the build context and Dockerfile for building the image of a service.
+        ```
+         services:
+           nginx:
+             build: ./requirements/nginx
+        ```
+    - image: specifies the name of the image to use for a service. subject says "Each Docker image must have the same name as its 
+    corresponding service".
+        ```
+         services:
+           nginx:
+             image: nginx
+             build: ./requirements/nginx
+        ```
+    - container_name: specifies the name of the container for a service.
+        ```
+         services:
+           nginx:
+             image: nginx
+                container_name: nginx
+        ```
+    - networks: defines the networks that the services will connect to. 
+        ```
+          services:
+            nginx:
+              image: nginx
+              build: ./requirements/nginx
+              container_name: nginx
+              networks:
+                - mynet
+
+          networks:
+            mynet:
+              driver: bridge
+        ```
+    - volumes: defines the volumes that will be mounted into the services. because if you remove or recreate a container, the data 
+    will be lost, so we need to use volumes to persist data and save in the host. subject requires "two named volumes: one for the
+    WordPress database and another for WordPress website files"."
+        ```
+          services:
+            mariadb:
+              image: mariadb
+              volumes:
+                - mariadb_data:/var/lib/mysql
+
+            wordpress:
+              image: wordpress
+              volumes:
+                - wordpress_data:/var/www/html
+
+          volumes:
+            mariadb_data:
+            wordpress_data:
+        ```
+    - environment: defines the environment variables that will be set for the container for a service. can use in container
+     like ${VARIABLE_NAME}. 
+        ```
+          services:
+              mariadb:
+                environment:
+                    DATABASE_NAME: wordpress
+                    DATABASE_USER: haytham
+        ```
+    - env_file: instead of defining environment variables directly in the compose file, you can use an external file to define them 
+    like ".env" file required in the subject. but secrets should not be stored in the .env file, because it is not secure.
+        ```
+          services:
+              mariadb:
+                env_file:
+                  - .env
+        ```
+    - secrets: defines the secrets that will be used by the services. secrets are sensitive data like passwords, API keys, or 
+    certificates, inside the container, secrets are stored in a temporary file and are only accessible to the services that need them.
+       ```
+          services:
+              mariadb:
+                secrets:
+                  - db_password
+
+          secrets:
+            db_password:
+              file: ./secrets/db_password.txt
+        ```
+    - restart: defines the restart policy for a service. can be "no" don't automatically restart, "always" restart the container if 
+    it stops all the time, "on-failure" when the container exits with a non-zero exit code, or "unless-stopped" when the container 
+    is manually stopped. 
+        ```
+          services:
+              nginx:
+                restart: always
+        ```
+    - depends_on: defines the dependencies between services. it specifies the order in which the services should be started first. like 
+     if wordpress depends on mariadb, then mariadb should be started first. or wait for mariadb to be ready before starting wordpress. 
+        ```
+          services:
+              wordpress:
+                depends_on:
+                  - mariadb
+        ```
+        -started not ready, because the service may be started but not ready to accept connections. so we need to use "healthcheck"
+         to check if the service is ready or not.
+    - healthcheck: defines the health check for a service. with healthcheck, you can specify a command to run inside the container 
+    to check if the service is healthy or not. 
+        ```
+          services:
+              mariadb:
+                healthcheck:
+                  test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+                  interval: 30s
+                  timeout: 10s
+                  retries: 5
+        ```
+    -depends_on vs readiness: "depends_on" only waits for the service to be started, but not ready. "readiness" waits for the service
+     to be ready to accept connections by using "healthcheck".
+
+Run "docker compse config" to validate and view the configuration of the compose file. is good or not.
+run "docker compose up" to start the services defined in the compose file. use "-d" to run in detached mode.
+check with "docker compose ps" or "docker ps" or "docker exec first ping second"
+run "docker compose stop" to stop the services defined in the compose file or "docker compose down" to stop and remove the services 
+      defined in the compose file. use "-v" to remove the volumes as well.
+rhen check "docker compose ps"
+
+we need a docker-compose.yml like this:
+```
+docker-compose.yml
+│
+└── services
+    │
+    ├── nginx
+    │    ├── build
+    │    ├── image
+    │    ├── network
+    │    ├── volume
+    │    ├── restart
+    │    └── external :443
+    │
+    ├── wordpress
+    │    ├── build
+    │    ├── image
+    │    ├── network
+    │    ├── volume
+    │    ├── env/config
+    │    ├── secrets
+    │    └── restart
+    │
+    └── mariadb
+         ├── build
+         ├── image
+         ├── network
+         ├── volume
+         ├── env/config
+         ├── secrets
+         └── restart
+```
