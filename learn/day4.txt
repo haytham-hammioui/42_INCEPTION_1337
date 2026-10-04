@@ -1,0 +1,63 @@
+ - container and container using ip address to communicate with each other.
+
+ - network namespace: is a feature of the linux kernel that allows processes to have their own isolated network stack, including their
+    own network interfaces, IP addresses, routing tables, and firewall rules. Each container runs in its own network namespace.
+    - docker provides network drivers: bridge, host, overlay, macvlan, none, and ipvlan.
+ 
+ - bridge network: is the default network driver for docker containers. it creates a private internal network on the host machine, and
+  each container connected to this network gets its own IP address. and can communicate with each other. example:
+  ```                                                                                      ----------------------------
+                                                                                         /| container 1 ip: 172.17.0.2 |
+   ------------------------------            -----------------------------------------  /  ----------------------------
+  | host machine ip: 192.168.1.1 | -------> |docker bridge network - virtual interface|-
+   ------------------------------            -----------------------------------------  \  ----------------------------
+                                                                                         \| container 2 ip: 172.17.0.3 |
+                                                                                           -----------------------------
+  ```                                                  
+ - to create a bridge network, you can use the following command:
+  ```
+  docker network create my_bridge_network
+   or 
+  docker network create --driver bridge my_bridge_network
+  ```
+ - to check : "docker network ls", or "docker network inspect my_bridge_network" to see the details of the network and the containers 
+  connected to it.
+
+ - Docker DNS: a user-defined docker network provides name resolution for containers connected to the same network. instead of using 
+  IP addresses, because ip addresses can change, just use the container name to communicate with each other.
+
+ - container port vs host port: you do not need to expose the container port to the host port if you are using a user-defined bridge
+  network, because containers can communicate with each other using their container name and port. but if you want to access the 
+  container from outside the host machine,
+  you need to expose the container port to the host port. example:
+  ```
+  docker run -d --name my_container -p 8080:80 my_image   : 8080 is the host port, 80 is the container port.
+  ```
+  this command will run a container named "my_container" from the image "my_image", and expose the container's port 80 to the host's
+  port 8080. so you can access the application running in the container by visiting http://localhost:8080 on your host machine.
+
+ - network host is forbiden in inception, because it allows the container to share the host's network stack, which can remove the
+  isolation between the container and the host machine.
+
+ - links "docker run --link ..." or "in Docker Compose - links:" is old and deprecated, it was used to connect containers together and
+  allow them to communicate with each other using their container names. but now it is recommended to use user-defined bridge networks
+  instead "Docker DNS".
+
+ - Doker overlay network: is a network driver that allows containers running on different Docker hosts to communicate with each other. 
+ ```
+  HOST A                         HOST B
+
+Container A                   Container B
+     │                             │
+     └────── Overlay Network ──────┘
+ ```
+
+ to create a network: "docker network create mynet"
+ and create container 1 : "docker run -dit --name container1 --network mynet debian:13 bash"
+ we need to test ping lets install : "docker exec container1 apt-get update" && "docker exec container1 apt-get install -y iputils-ping"
+ then create container 2 : "docker run -dit --name container2 --network mynet debian:13 bash"
+ and install ping in container 2 : "docker exec container2 apt-get update" && "docker exec container2 apt-get install -y iputils-ping"
+ enter container 1 : "docker exec -it container1 bash" and ping container 2 : "ping container2"
+ and from the container 2, "docker exec -it container2 bash" and ping container 1 : "ping container1"
+ then "docker network inspect mynet" to see the details of the network and the containers connected to it and their IP addresses.
+ to remove the network : "docker network rm mynet"
