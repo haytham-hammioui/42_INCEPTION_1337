@@ -142,7 +142,9 @@ docker-compose.yml
     │    ├── network
     │    ├── volume
     │    ├── restart
-    │    └── external :443
+    │    ├── healthcheck
+    │    ├── depends_on
+    │    └── external :443Pilote configuration EE
     │
     ├── wordpress
     │    ├── build
@@ -162,3 +164,49 @@ docker-compose.yml
          ├── secrets
          └── restart
 ```
+-------------------------------------------------------------------------------------------------------------------------------------------
+
+part 2: Debugging Docker Containers
+
+
+ - "docker ps"               → What is running? but it doesn't show stopped containers, so use "docker ps -a" to see all containers.
+ - "docker logs"             → What happened? displays output from the container's stdout and stderr streams. use "-f" to follow the
+                               logs in real-time. or use "--tail 20" to show only the last twenty lines of logs. or "-t" to show
+                               timestamps in the logs.
+ - "docker exec"             → Let me enter/run something inside it, use "-it sh" to run a shell inside the container. or outside 
+                               the container, use "docker exec -it <container_name> <command>" to run a command inside the container.
+                               This is create another process inside the container, so it doesn't affect the main process. requires
+                               the container to be running.
+ - "docker inspect"          → How is this container configured? display large JSON output with detailed information about the 
+                               container's configuration, including network settings, volumes, environment variables,
+ - "docker stats"            → How many resources is it using? show a live stream of resource usage statistics for running containers,
+                               including CPU, memory and limit and pourcentage, network I/O, and disk I/O, pid, name, and status. use
+                               "--no-stream" to get a single snapshot of the current resource usage.
+ - "docker top"              → What processes are running? display the running processes inside the container, but it doesn't show
+                               the real pid of the process in the container
+ - "docker network inspect"  → How is the network configured? You'll see information including connected containers and network 
+                               configuration. use "docker network ls" to list all networks.
+ - "docker volume inspect"   → Where/how is storage configured! You'll see metadata about the volume, including its driver and mount
+                               information. use "docker volume ls" to list all volumes.
+ - "docker inspect"          → you can show the mount points of the container, and check if the volume is mounted correctly or not. 
+
+ - steps to debug a container:
+  1. check if the container is running or not with "docker ps" or "docker ps -a"
+  2. check the logs of the container with "docker logs <container_name>"
+  3. check the configuration of the container with "docker inspect <container_name>"
+  4. check the network configuration of the container with "docker network inspect <network_name>"
+  5. check the resource usage of the container with "docker stats <container_name>"
+  6. check the storage configuration of the container with "docker volume inspect <volume_name>"
+  7. check the processes running inside the container with "docker top <container_name>"
+  or you can enter the container with "docker exec -it <container_name> sh" and run commands inside the container to debug it.
+
+ - Docker compose makes debugging easier too:
+  1. "docker compose ps" to see the status of all services defined in the compose file.
+  2. "docker compose logs" to see the logs of all services defined in the compose file. use "-f" to follow the logs in real-time. 
+      or use "--tail 20" to show only the last twenty lines of logs. or "-t" to show timestamps in the logs.
+  3. "docker compose exec <service_name> sh" to enter the container of a service defined in the compose file and run commands inside
+      the container to debug it.
+ 
+
+
+
