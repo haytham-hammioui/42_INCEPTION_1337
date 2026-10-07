@@ -1,0 +1,61 @@
+- configuration vs secret :
+    - configuration: refers to settings and parameters that define how an application behaves. These are typically stored in 
+      configuration files or environment variables and can be changed without modifying the code. store in .env file or config files.
+    - secret: refers to sensitive information such as passwords, API keys, or tokens that should be kept secure and not exposed in the
+      codebase. Secrets are often stored in secure vaults or encrypted storage solutions. store in docker secrets .
+
+- docker compose secrets: in docker-compose.yml, you can define secrets under the "secrets" section and then reference them in the 
+  services. is stored in /run/secrets/secret_name inside the container.
+  - example:
+  ```
+   version: '3.1'
+   services:
+     app:
+       image: my_app
+       secrets:
+         - my_secret
+   secrets:
+     my_secret:
+       file: ./my_secret.txt
+  ```
+
+- reading secrets in the container: inside the container, you can read the secret from the file located at /run/secrets/my_secret. 
+and your entrypoint can read the secret. is set in runtime of a container, not in dockerfile during image build. 
+  - example:
+  ```
+   cat /run/secrets/my_secret
+   DB_PASSWORD="$(cat /run/secrets/db_password)"
+  ```
+
+- "ARG DB_PASSWORD=secret" or "ENV DB_PASSWORD=secret" or "RUN echo 'secret'> /password.txt" in Dockerfile is not secure, as it will 
+ be stored in the image and can be accessed by anyone who has access to the image or inspect the image.
+
+- .gitignore: you can add the secret files to .gitignore to prevent them from being committed to version control. This helps to keep 
+  sensitive information out of the codebase and reduces the risk of accidental exposure. use "git status" to check if the secret 
+  files are being tracked by git. 
+
+- inception architect:
+```
+                        .env
+                         │
+               non-secret config
+                         │
+              ┌──────────┴──────────┐
+              ▼                     ▼
+          WordPress              MariaDB
+
+
+secrets/db_password
+        │
+        ├──────────────────────┐
+        ▼                      ▼
+   WordPress                MariaDB
+/run/secrets/...        /run/secrets/...
+
+
+secrets/db_root_password
+        │
+        ▼
+     MariaDB
+/run/secrets/...
+```

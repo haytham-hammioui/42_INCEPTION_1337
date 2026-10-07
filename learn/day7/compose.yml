@@ -1,0 +1,17 @@
+services:
+  test:
+    image: alpine
+    secrets:
+      - db_pass
+    command: sleep 1000
+  nonsecrets:
+    image: alpine
+    command: sleep 1000
+
+secrets:
+  db_pass:
+    file: ./secrets/db_pass.txt
+
+#docker compose up -d 
+#docker compose exec test cat /run/secrets/db_pass - you can see the content of the secret file
+#docker compose exec nonsecrets cat /run/secrets/db_pass - you cannot see the secret file
