@@ -1,0 +1,83 @@
+ - mariadb : is a popular open-source relational database management system.
+
+ - database server : a program managing databases and providing access to them for clients.
+  ```
+    MariaDB Server
+    │
+    ├── Database A
+    ├── Database B
+    └── Database C
+   ```
+ - database : a logical collection of tables that store data in a structured format.
+  ```
+    MariaDB Server
+    |
+    ├── wordpress
+        │
+        ├── Table 1
+        ├── Table 2
+        └── Table 3
+   ```
+
+ - mariadb client vs mariadb server : The MariaDB client is a command-line tool that allows users to connect to the MariaDB server and
+  execute SQL queries. The MariaDB server is the actual database management system that handles data storage, retrieval,
+  and management.
+
+ - mariadb data directory : The data directory is the location on the server's filesystem where MariaDB stores its database files, 
+ including tables, indexes, and other related data. It is typically specified in the MariaDB configuration file.
+  - but empty directory isn't automatically a database: mariadb needs its initial system structure to be created before it can 
+  function as a database server. This is usually done using the `mariadb-install-db` command, then the directory is ready to be used 
+  as a database server. 
+
+ - intialize database once not every startup of a container
+ ```
+      Container starts
+           │
+           ▼
+      Is database already initialized?
+           │
+        ┌──┴──┐
+        │     │
+        NO    YES
+        │     │
+        ▼     │
+    initialize│
+        │     │
+        └──┬──┘
+           ▼
+     start MariaDB
+```
+ - mariadb user: is an account that has access to the MariaDB server and can perform various operations on databases, such as 
+ creating tables, inserting data, and executing queries. Users can have different levels of privileges,
+ for example: "CREATE USER 'username'@'%' IDENTIFIED BY 'password';" creates a new user with the specified username and password,
+  and '%' grants access from any host. but is not allowed to do anything until granted privileges.
+
+ - "CREATE DATABASE name" : is an SQL statement used to create a new database in the MariaDB server.
+ - "SHOW DATABASES" : used to list all the databases available in the MariaDB server.
+ - "GRANT ALL PRIVILEGES ON database_name.* TO 'username'@'host';" : used to grant all privileges on a specific database to a user, 
+      you can specify the privileges you want to grant like "GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, INDEX ON".
+ - "SHOW GRANTS FOR 'username'@'host';" : used to display the privileges granted to a specific user.
+ - "GRANT OR CREATE ... ; FLUSH PRIVILEGES;" : used to apply the changes made to user privileges immediately without restarting
+      the server.
+
+ - Your subject specifically requires In your WordPress database, there must be two users, one of them being the administrator. The 
+ administrator’s username can’t contain admin/Admin or administrator/Administrator (e.g., admin, administrator, Administrator, 
+ admin-123, and so forth) for security reasons.
+
+ - storage engine : is a software component that handles the storage and is the part of MariaDB responsible for how table data is
+   stored and accessed. MariaDB supports multiple storage engines, each with its own features and performance characteristics. The
+   default storage engine in MariaDB is InnoDB, which provides support for transactions, foreign keys, and row-level locking. Other
+   storage engines include MyISAM, MEMORY,and Aria.
+
+ - wordpress use mariadb : because WordPress is a dynamic web application do many reads and writes, and innodb is a good choice for
+  this type of workload. InnoDB provides support for transactions, which allows WordPress to ensure data integrity and consistency
+  when multiple users are accessing the database simultaneously. Additionally, InnoDB supports foreign keys, which allows WordPress
+  to enforce referential integrity between related tables. Overall, using MariaDB with the InnoDB storage engine provides a reliable
+  and efficient database solution for WordPress.
+
+  -"CREATE TABLE table_name (column1 datatype, column2 datatype, ...);" : is an SQL statement used to create a new table in a database.
+  -"INSERT INTO table_name (column1, column2, ...) VALUES (value1, value2, ...);" : is an SQL statement used to insert new data into a
+         table.
+  -"SELECT * FROM table_name;" : is an SQL statement used to retrieve data from a table.
+  -"SHOW TABLE STATUS FROM database_name;" : is an SQL statement used to display information about the tables in a specific database,
+         including their storage engine, row format, and other metadata.
