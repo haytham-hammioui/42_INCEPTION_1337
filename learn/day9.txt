@@ -1,0 +1,65 @@
+ - entrypoint script : is a script that is executed when a container starts. It defines the default command to run inside the
+  container. The entrypoint script can be used to set up the environment, configure settings, or run any necessary initialization
+  tasks before the main application starts.
+
+ ```
+    #!/bin/bash
+    # This is an example entrypoint script
+    if [ ! -d "/var/lib/mysql/mysql" ]; then
+        echo "Initializing database..."
+    else
+        echo "Database already initialized."
+    fi
+ ```
+   explain: if - start a conditional
+            [] - run a test command
+            !  - negate the result of the test command, making true false and false true
+            -d - check if the specified directory exists
+            "/var/lib/mysql/mysql" - the directory being checked for existence
+            then - indicates the start of the block of code to execute if the condition is true
+            else - indicates the start of the block of code to execute if the condition is false
+            fi - marks the end of the conditional statement
+
+-explain the script:
+ - "set -eu": is a command that sets the shell options for the script. 
+            e - stop the script when an unhandled command fails.
+            u - stop if you use an undefined variable.
+ - "DATA_DIR="/var/lib/mysql"": is a variable that stores the path to the MariaDB data directory.
+ - "mariadb-install-db --user=mysql --datadir="$DATA_DIR" --auth-root-authentication-method=socket": is a command that initializes the MariaDB data directory if it does not
+    already exist. It sets the owner of the data directory to the "mysql" user and specifies the data directory path.
+        - "--auth-root-authentication-method=socket": specifies that the root user will authenticate using the Unix socket file instead of a password.
+ - we need a temporary mariadb server to use SQL commands to create a database and a user with the necessary privileges. 
+ - "mariadb --user=mysql --datadir="$DATA_DIR" --socket=/run/mysqld/mysqld.sock --skip-networking &": is a command that starts a temporary MariaDB server in the background.
+         "--user=mysql" : specifies the user to run the MariaDB server as.
+         "--datadir="$DATA_DIR"" : specifies the data directory for the MariaDB server.
+         "--socket=/run/mysqld/mysqld.sock" : specifies the socket file for the MariaDB server.(socket file is a end-point that allows communication between the MariaDB server and client applications.)
+         "--skip-networking" : disables network connections for the temporary MariaDB server.
+         "&" : runs the command in the background, allowing the script to continue executing subsequent commands.
+ - "temp_pid=$!": is a command that stores the process ID (PID) of the temporary MariaDB server in a variable called "temp_pid". The "$!" variable holds the PID of the last background command executed.
+ - "mariadb-admin --socket=$SOCKET ping --silent": is a command that checks if the temporary MariaDB server is running and responsive. It uses the "mariadb-admin" utility to send a ping request to the server through the specified socket file. The "--silent" option suppresses any output, allowing the script to proceed without displaying unnecessary information.
+ - "until mariadb --socket=$SOCKET -e "SELECT 1" >/dev/null 2>&1; do": is a loop that repeatedly checks if the temporary MariaDB server is ready to accept SQL commands. 
+            "--socket=$SOCKET" : specifies the socket file for the MariaDB server.
+            "-e "SELECT 1"" : executes a simple SQL query to test the server's responsiveness.
+            ">/dev/null 2>&1" : redirects both standard output and standard error to /dev/null, discarding any output or error messages.
+            "do" : indicates the start of the block of code to execute while the condition is true.
+ - "mariadb --socket=$SOCKET -u root -e "CREATE DATABASE IF NOT EXISTS wordpress;"": is a command that creates a database named "wordpress" if it does not already exist. It connects to the temporary MariaDB server using the specified socket file and executes the SQL command to create the database.
+ - "mariadb --socket=$SOCKET -u root -e "CREATE USER IF NOT EXISTS 'wpuser'@'%' IDENTIFIED BY 'wppassword';"": is a command that creates a user named "wpuser" with the password "wppassword" if it does not already exist. It connects to the temporary MariaDB server using the specified socket file and executes the SQL command to create the user.
+ - "mariadb --socket=$SOCKET -u root -e "GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'%';"": is a command that grants all privileges on the "wordpress" database to the "wpuser" user. It connects to the temporary MariaDB server using the specified socket file and executes the SQL command to grant the privileges.
+ - "mariadb --socket=$SOCKET -u root shutdown": is a command that shuts down the temporary MariaDB server. It connects to the server using the specified socket file and executes the shutdown command, terminating the server process.
+ - "wait $temp_pid": is a command that waits for the temporary MariaDB server process to complete before proceeding with the script. It ensures that the server has fully shut down before moving on to the next steps.
+ -mariadb vs mariadbd:
+    - mariadb: is a command-line client utility that allows you to connect to a MariaDB server and execute SQL commands. It is used to interact with the database server, run queries, and perform administrative tasks.
+    - mariadbd: is the MariaDB server daemon process. It is responsible for managing the database server, handling client connections, executing SQL statements, and managing data storage. It runs as a background process and listens for incoming connections from clients.
+ - "mkdir -p "$DATA_DIR" /run/mysqld": is a command that creates the necessary directories for the MariaDB data directory and the socket file. The "-p" option ensures that any parent directories are created if they do not already exist.
+ - "chown mysql:mysql "$DATA_DIR" /run/mysqld": is a command that changes the ownership of the MariaDB data directory and the socket file directory to the "mysql" user and group. This ensures that the MariaDB server has the necessary permissions to access and modify the files in these directories.
+ - "ATTEMPT=($ATTEMPT+1)": is a command that increments the value of the ATTEMPT variable by 1. It is used to keep track of the number of attempts made to connect to the temporary MariaDB server.
+ - "if [ $ATTEMPT -ge $MAX_ATTEMPTS ]; then": is a conditional statement that checks if the value of the ATTEMPT variable is greater than or equal to the value of the MAX_ATTEMPTS variable. If this condition is true, it indicates that the maximum number of attempts to connect to the temporary MariaDB server has been reached.
+ - "if [ -n "$(ls -A "$DATA_DIR")" ]; then": is a conditional statement that checks if the MariaDB data directory is not empty. The "ls -A" command lists all files and directories in the specified directory, including hidden files, and the "-n" option checks if the output is non-empty. If the condition is true, it indicates that the data directory already contains files or directories, which may cause issues during initialization.
+ - "trap cleanup EXIT": is a command that sets up a trap to execute the "cleanup" function when the script exits. The "EXIT" signal is triggered when the script terminates, either normally or due to an error. The "cleanup" function is responsible for stopping the temporary MariaDB server and performing any necessary cleanup tasks before the script exits.
+ - "trap 'exit 143' TERM or trap 'exit 130' INT": is a command that sets up a trap to exit the script with a status code of 143 when the "TERM" signal is received, or with a status code of 130 when the "INT" signal is received. The "TERM" signal is typically sent to terminate a process gracefully, while the "INT" signal is sent to interrupt a process. By trapping these signals, the script can handle the termination request and exit cleanly.
+ - "exec mariadbd --user=mysql --datadir="$DATA_DIR" --socket="$SOCKET" --bind-address=0.0.0.0 --console": is a command that starts the MariaDB server as the main process of the container. 
+          "bind-address=0.0.0.0": specifies that the server should listen on all available network interfaces, allowing connections from any IP address.
+          "--console": directs the server to output logs and messages to the console, which is useful for monitoring and debugging purposes. 
+ - "ALTER USER 'wpuser'@'%' IDENTIFIED BY '$DB_PASSWORD';": is a command that alters the password of the "wpuser" user to the value stored in the "DB_PASSWORD" variable. 
+ - "case "$DB_PASSWORD" in *[!a-zA-Z0-9_@%+=.,:-]*)": is a conditional statement that checks if the database password contains any unsupported characters because certain characters may not be safe to use in SQL commands. The pattern "*[!a-zA-Z0-9_@%+=.,:-]*" matches any character that is not in the specified set of allowed characters. If the password contains unsupported characters, an error message is displayed, and the script exits with a non-zero status code.
+ 
