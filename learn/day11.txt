@@ -1,0 +1,27 @@
+ - wordpress : is a popular open-source content management system (CMS) that allows users to create and manage websites easily. 
+
+ - WP-CLI : (WordPress Command Line Interface) is a command-line tool that allows users to manage WordPress installations, themes,
+  plugins, and content without using a web browser.  
+
+ - cammands: 
+    - "wp core download --path=/var/www/html" : downloads the latest version of WordPress core files.
+    - "wp config create --dbname=wordpress --dbuser=wpuser --dbhost=mariadb:3306 --prompt=dbpass" : creates a wp-config.php file with
+               the specified database credentials.
+                - wordpress : the name of the database to be used by WordPress.
+                - wpuser : the username for the database connection(mariadb account).
+                - mariadb:3306 : the hostname and port of the database server (in this case, a MariaDB container).
+                - --prompt=dbpass : prompts the user to enter the database password interactively.
+    - "wp core install --url="https://login.42.fr" --title="My inception site" --admin_user="site_owner" admin_email="test@..." --prompt=admin_password" : installs WordPress with the specified configuration.
+                - --url="https://login.42.fr" : the URL of the WordPress site.
+                - --title="My inception site" : the title of the WordPress site.
+                - --admin_user="site_owner" : the username for the WordPress admin account.
+                - --admin_email="test@..." : the email address for the WordPress admin account.
+                - --prompt=admin_password : prompts the user to enter the admin password interactively.
+
+ - wp-config.php : is a configuration file used by WordPress to connect to the database and define various settings for the website. 
+  like : db_name, db_user, ...
+    - passwords needs to get from docker secret, and not hardcoded in the file.
+
+ - create a adminstrator the username doesn't contain admin/adminstrator in name use samething like site_owner
+ - we need other user :
+    wp user create editor_one editor@... --role=editor --prompt=user_pass
