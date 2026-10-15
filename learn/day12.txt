@@ -1,0 +1,50 @@
+ - TLS : (Transport Layer Security) is a security protocol that provides privacy and data integrity and cryptographic capabilities 
+ between a client and a server. used by https, example: (browser'https request' ---TLS'encryptes connection'----> nginx server).
+  - TLS certificate: is a digital certificate containing a public key and identity information about the server, along with a digital
+   signature from a trusted certificate authority (CA). It is used to establish a secure connection between a client and a server.
+   - in modern TLS , the certificate's key pair primarly supports authentication, the browser and the server establish separate 
+   symmetric session keys to encrypt the actual transmission of data. 
+
+ - SSL : is the old version of TLS.
+
+ - inception project allowed to use TLS 1.2 and TLS 1.3. in configuration "ssl_protocols TLSv1.2 TLSv1.3;".
+
+ - certificate self-signed: the certificate is signed using its own corresponding private key not by a trusted CA. it's not secure and
+  the browser not trust automatically.
+   to do this:
+   ```
+     openssl req -x509 -nodes -days 365 \                 #req: request a certificate, -x509: output a self-signed certificate instead of a certificate request, -nodes: do not encrypt the private key, -days 365: validity period of the certificate
+    -newkey rsa:2048 \                                    #-newkey rsa:2048: generate a new RSA private key with a length of 2048 bits
+    -keyout /etc/nginx/ssl/wordpress.key \                #-keyout: specify the output file for the private key
+    -out /etc/nginx/ssl/wordpress.crt \                   #-out: specify the output file for the certificate
+    -subj "/CN=hhammiou.42.fr"                            #-subj: specify the subject of the certificate, including the common name (CN) which is typically the domain name of the server
+   ``` 
+
+ nginx configuration
+ ´´´
+ server {                                      #Defines a virtual server
+    listen 443 ssl;                            #Specifies the listening port and TLS
+    server_name hhammiou.42.fr;                #identifies the requested hostname
+
+    root /var/www/html;                        #Directory containing website files
+    index index.php index.html;                #index: specifies the default index files to be served when a directory is requested.
+
+    ssl_certificate /etc/nginx/ssl/wordpress.crt;               #Specifies the path to the TLS certificate file
+    ssl_certificate_key /etc/nginx/ssl/wordpress.key;           #Specifies the path to the TLS certificate key file
+    ssl_protocols TLSv1.2 TLSv1.3;                              #Specifies the supported TLS protocols for secure communication
+
+    location / {                                      #Matches request paths and chooses handling rules
+        try_files $uri $uri/ /index.php?$args;        #try_files: checks if the requested file exists, $uri: represents the requested URI, $uri/: represents the requested URI with a trailing slash, /index.php?$args: if the requested file doesn't exist, it rewrites the request to index.php and passes any query parameters ($args) to it.
+    }
+
+    location ~ \.php$ {                                 #Matches request paths ending with .php and chooses handling rules
+        include fastcgi_params;                         #Includes the FastCGI parameters for PHP processing
+        fastcgi_pass wordpress:9000;                    #Specifies the FastCGI server to which PHP requests should be forwarded (wordpress:9000 indicates the hostname and port of the FastCGI server)
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name; #Specifies the path to the PHP script file being executed, combining the document root ($document_root) and the requested script name ($fastcgi_script_name)
+    }
+}
+´´´
+
+ - uri : Uniform Resource Identifier, a string of characters that identifies a particular resource on the internet. 
+ example: https://hhammiou.42.fr/index.php?user=1, the URI is "/index.php?user=1". it can be URL (Uniform Resource Locator, 
+ example: https://hhammiou.42.fr/index.php?user=1) or URN (Uniform Resource Name, example: urn:isbn:0451450523).
