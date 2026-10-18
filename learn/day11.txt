@@ -25,3 +25,31 @@
  - create a adminstrator the username doesn't contain admin/adminstrator in name use samething like site_owner
  - we need other user :
     wp user create editor_one editor@... --role=editor --prompt=user_pass
+
+to install wp-cli in container:
+```
+   RUN curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \   #curl: command-line tool to transfer data by URLs; -f: fail silently on server errors; -s: silent mode; -S: show errors; -L: follow redirects; https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar: URL to download the wp-cli.phar file
+    -o /usr/local/bin/wp && \                               # -o: option to specify the output file; /usr/local/bin/wp: path where the wp-cli.phar file will be saved
+    chmod +x /usr/local/bin/wp && \                         # chmod: command to change file permissions; +x: option to make the file executable; /usr/local/bin/wp: path to the wp-cli.phar file
+    wp --info                                               # wp --info: command to display information about the installed WP-CLI version and environment
+```
+
+- WordPress has two kinds of data:
+WordPress files: PHP source code, plugins, themes, and uploads stored under /var/www/html.
+WordPress database: Posts, users, settings, and other structured data stored in MariaDB.
+
+ - $WP_DIR/wp-includes/version.php : the file that contains the version information of the WordPress installation.
+ 
+ - set password of database in wordpress config file using docker secret:
+```
+    wp config set DB_PASSWORD \               # wp config set: command to set a configuration value in the wp-config.php file; DB_PASSWORD: the name of the configuration constant to be set
+        "trim(file_get_contents('/run/secrets/db_password'))" \    #trim(): function to remove whitespace; file_get_contents(): function to read the contents of a file; 
+        --raw \                                                    #--raw: option to output the value without quotes; 
+        --path="$WP_DIR" \                                         #--path="$WP_DIR": option to specify the path to the WordPress installation directory
+        --allow-root                                               #--allow-root: option to allow running WP-CLI commands as the root user
+```
+    -So WordPress reads the password when its PHP configuration is executed, without storing the actual password in wp-config.php. using php functions at runtime without exposing it in the configuration file. 
+
+ - ``` until wp db check --path="$WP_DIR" --allow-root \   # wp db check: command to check the database connection and integrity; --path="$WP_DIR": option to specify the path to the WordPress installation directory; --allow-root: option to allow running WP-CLI commands as the root user
+             >/dev/null 2>&1 do    #>/dev/null 2>&1: redirects both standard output and standard error to /dev/null, 
+   ```

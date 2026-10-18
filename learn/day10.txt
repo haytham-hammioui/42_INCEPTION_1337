@@ -39,3 +39,23 @@
     php-fpm8.2 -D
     check with outside the container with: docker exec container_name ss -lntp
  ```
+
+
+Paquets PHP et extensions
+
+• php-fpm : Le gestionnaire de processus FastCGI pour PHP (FastCGI Process Manager). Il gère le code PHP en arrière-plan, généralement connecté à un serveur web comme Nginx.
+• php-mysql : Extension permettant à PHP de communiquer avec des bases de données MySQL ou MariaDB.
+• php-curl : Extension permettant à PHP d'effectuer des requêtes HTTP (pour appeler des API externes par exemple).
+• php-gd : Bibliothèque de traitement d'images (redimensionnement, conversion, création de graphiques).
+• php-mbstring : Permet de gérer les chaînes de caractères multi-octets (indispensable pour l'encodage UTF-8 et les alphabets non latins).
+• php-xml : Ajoute le support pour analyser et manipuler les documents XML (requis par de nombreux frameworks et outils comme Composer).
+• php-zip : Extension permettant à PHP de compresser ou décompresser des archives au format ZIP.
+
+
+
+- By default, Debian's PHP-FPM configuration uses a Unix socket. For our Inception architecture, we'll configure it to listen on TCP port 9000.
+  - Debian Bookworm uses PHP 8.2 by default.
+```
+  RUN sed -i 's|^listen = .*|listen = 9000|' \      # sed: search and replace; -i: edit in place; s: substitute; ^listen = .*: match the line starting with "listen = "; 9000: replace with "9000"; /etc/php/8.2/fpm/pool.d/www.conf: path to the configuration file
+    /etc/php/8.2/fpm/pool.d/www.conf
+```
