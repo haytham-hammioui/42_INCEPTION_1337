@@ -53,3 +53,13 @@ WordPress database: Posts, users, settings, and other structured data stored in 
  - ``` until wp db check --path="$WP_DIR" --allow-root \   # wp db check: command to check the database connection and integrity; --path="$WP_DIR": option to specify the path to the WordPress installation directory; --allow-root: option to allow running WP-CLI commands as the root user
              >/dev/null 2>&1 do    #>/dev/null 2>&1: redirects both standard output and standard error to /dev/null, 
    ```
+
+wp core download → Downloads WordPress PHP files.
+
+
+
+wp config create → Configures the database connection.
+
+
+
+wp core install → Creates the required database tables and installs WordPress.

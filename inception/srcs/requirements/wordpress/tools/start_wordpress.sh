@@ -10,6 +10,8 @@ cd "$WP_DIR"
 if [ ! -f "$WP_DIR/wp-includes/version.php" ]; then
     echo "WordPress files not found. Downloading..."
     wp core download --path="$WP_DIR" --allow-root
+    echo "Setting WordPress file permissions..."
+    chown -R www-data:www-data "$WP_DIR"
 else
     echo "WordPress files already exist. Skipping download."
 fi
@@ -64,20 +66,29 @@ echo "MariaDB connection successful!"
 if ! wp core is-installed --path="$WP_DIR" --allow-root; then
     echo "WordPress is not installed. Installing..."
 
+    if [ ! -s /run/secrets/wp_admin_password ]; then
+        echo "ERROR: WordPress admin password secret is missing or empty!" >&2
+        exit 1
+    fi
+
     wp core install \
         --path="$WP_DIR" \
         --url="$WP_URL" \
         --title="$WP_TITLE" \
         --admin_user="$WP_ADMIN_USER" \
-        --admin_password="$(cat /run/secrets/wp_admin_password)" \
         --admin_email="$WP_ADMIN_EMAIL" \
         --skip-email \
-        --allow-root
+        --allow-root \
+        --prompt=admin_password \
+        < /run/secrets/wp_admin_password \
+        > /dev/null
 
     echo "WordPress installation completed!"
 else
     echo "WordPress is already installed. Skipping installation."
 fi
+
+mkdir -p /run/php
 
 echo "Starting PHP-FPM..."
 

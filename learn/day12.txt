@@ -48,3 +48,11 @@
  - uri : Uniform Resource Identifier, a string of characters that identifies a particular resource on the internet. 
  example: https://hhammiou.42.fr/index.php?user=1, the URI is "/index.php?user=1". it can be URL (Uniform Resource Locator, 
  example: https://hhammiou.42.fr/index.php?user=1) or URN (Uniform Resource Name, example: urn:isbn:0451450523).
+
+ - NGINX handles HTTPS connections from browsers and forwards PHP requests to PHP-FPM using FastCGI on port 9000. PHP-FPM executes WordPress PHP code and returns the response to NGINX. Port 9000 remains internal to the Docker network.
+
+ NGINX has three responsibilities in our Inception project:
+1. HTTPS: Accept encrypted connections from browsers on port 443.
+2. Static files: Serve CSS, JavaScript, images, and other static WordPress files.
+3. FastCGI: Forward PHP requests to wordpress:9000.
+
