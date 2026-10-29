@@ -7,6 +7,9 @@
 
  - SSL : is the old version of TLS.
 
+ - openssl — Provides tools to generate and manage TLS certificates.Helps us generate the private key and TLS certificate that NGINX uses.
+    - OpenSSL is used to generate a TLS certificate and private key. NGINX uses them to establish encrypted HTTPS connections and is configured to allow TLS 1.2 and TLS 1.3.
+
  - inception project allowed to use TLS 1.2 and TLS 1.3. in configuration "ssl_protocols TLSv1.2 TLSv1.3;".
 
  - certificate self-signed: the certificate is signed using its own corresponding private key not by a trusted CA. it's not secure and
@@ -22,25 +25,34 @@
 
  nginx configuration
  ´´´
- server {                                      #Defines a virtual server
-    listen 443 ssl;                            #Specifies the listening port and TLS
-    server_name hhammiou.42.fr;                #identifies the requested hostname
+ server {                                 #server: defines a virtual server block that listens for incoming requests on specified ports and handles them based on the defined configuration
+    listen 443 ssl;                        #listen 443 ssl: instructs NGINX to listen for incoming HTTPS connections on port 443 and enables SSL/TLS for this server block
+    listen [::]:443 ssl;                 #listen [::]:443 ssl: instructs NGINX to listen for incoming HTTPS connections on port 443 for IPv6 addresses and enables SSL/TLS for this server block
 
-    root /var/www/html;                        #Directory containing website files
-    index index.php index.html;                #index: specifies the default index files to be served when a directory is requested.
+    server_name hhammiou.42.fr;           #server_name: specifies the domain name or hostname that this server block will respond to. In this case, it is set to "hhammiou.42.fr".
 
-    ssl_certificate /etc/nginx/ssl/wordpress.crt;               #Specifies the path to the TLS certificate file
-    ssl_certificate_key /etc/nginx/ssl/wordpress.key;           #Specifies the path to the TLS certificate key file
-    ssl_protocols TLSv1.2 TLSv1.3;                              #Specifies the supported TLS protocols for secure communication
+    root /var/www/html;                   #root: specifies the root directory where the website's files are located. In this case, it is set to "/var/www/html".
+    index index.php index.html;           #index: specifies the default index files that NGINX will look for when a directory is requested. In this case, it will first look for "index.php" and then "index.html".
 
-    location / {                                      #Matches request paths and chooses handling rules
-        try_files $uri $uri/ /index.php?$args;        #try_files: checks if the requested file exists, $uri: represents the requested URI, $uri/: represents the requested URI with a trailing slash, /index.php?$args: if the requested file doesn't exist, it rewrites the request to index.php and passes any query parameters ($args) to it.
+    ssl_certificate /etc/nginx/ssl/nginx.crt;  #ssl_certificate: specifies the path to the SSL/TLS certificate file that NGINX will use for encrypted connections. In this case, it is set to "/etc/nginx/ssl/nginx.crt".
+    ssl_certificate_key /etc/nginx/ssl/nginx.key;   #ssl_certificate_key: specifies the path to the SSL/TLS certificate key file that NGINX will use for encrypted connections. In this case, it is set to "/etc/nginx/ssl/nginx.key".
+
+    ssl_protocols TLSv1.2 TLSv1.3;              #ssl_protocols: specifies the SSL/TLS protocols that NGINX will support for encrypted connections. In this case, it is set to support TLS version 1.2 and TLS version 1.3.
+
+    location / {                                      #location /: defines a location block that matches requests for the root URL ("/") of the website. It specifies how NGINX should handle these requests.
+        try_files $uri $uri/ /index.php?$args;        #try_files: attempts to serve the requested file or directory. $uri represents the requested URI, $uri/ represents the requested URI with a trailing slash, and /index.php?$args represents a fallback to the index.php file with query parameters if the requested file or directory is not found.
     }
 
-    location ~ \.php$ {                                 #Matches request paths ending with .php and chooses handling rules
-        include fastcgi_params;                         #Includes the FastCGI parameters for PHP processing
-        fastcgi_pass wordpress:9000;                    #Specifies the FastCGI server to which PHP requests should be forwarded (wordpress:9000 indicates the hostname and port of the FastCGI server)
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name; #Specifies the path to the PHP script file being executed, combining the document root ($document_root) and the requested script name ($fastcgi_script_name)
+    location ~ \.php$ {                               #location ~ \.php$: defines a location block that matches requests for PHP files (files ending with ".php"). It specifies how NGINX should handle these requests.
+        try_files $uri =404;                          #try_files: attempts to serve the requested PHP file. $uri represents the requested URI. If the file is not found, it returns a 404 Not Found error.
+
+        include fastcgi_params;                       #include fastcgi_params: includes the FastCGI parameters configuration file, which contains predefined parameters that are passed to the FastCGI server (PHP-FPM) for processing PHP requests.
+        fastcgi_pass wordpress:9000;                  #fastcgi_pass: specifies the address and port of the FastCGI server (PHP-FPM) that will handle PHP requests. In this case, it is set to "wordpress:9000", indicating that PHP requests should be forwarded to the "wordpress" service on port 9000.
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;  #fastcgi_param SCRIPT_FILENAME: sets the SCRIPT_FILENAME parameter for FastCGI, which specifies the path to the PHP script that should be executed. $document_root represents the root directory of the website, and $fastcgi_script_name represents the requested PHP script name.
+    }
+
+    location ~ /\. {  #location ~ /\. : defines a location block that matches requests for hidden files (files starting with a dot, such as ".htaccess"). It specifies how NGINX should handle these requests.
+        deny all;      #deny all;: denies access to hidden files, preventing them from being served to clients. This is a security measure to protect sensitive configuration files from being accessed publicly.
     }
 }
 ´´´
@@ -56,3 +68,25 @@
 2. Static files: Serve CSS, JavaScript, images, and other static WordPress files.
 3. FastCGI: Forward PHP requests to wordpress:9000.
 
+nginx script:
+```
+    !bin/bash
+
+    set -eu     #set -e: exit immediately if a command exits with a non-zero status, set -u: treat unset variables as an error and exit immediately
+    SSL_DIR="/etc/nginx/ssl"    #SSL_DIR: variable that stores the path to the directory where SSL certificates and keys will be stored
+    mkdir -p "$SSL_DIR"          #mkdir -p: create the directory specified by SSL_DIR if it doesn't already exist
+    if [ ! -f "$SSL_DIR/nginx.crt" ] || [ ! -f "$SSL_DIR/nginx.key" ]; then   #if: conditional statement that checks if either the TLS certificate file (nginx.crt) or the TLS certificate key file (nginx.key) does not exist in the SSL_DIR directory
+        openssl req -x509 -nodes -days 365 \                 #req: request a certificate, -x509: output a self-signed certificate instead of a certificate request, -nodes: do not encrypt the private key, -days 365: validity period of the certificate
+        -newkey rsa:2048 \                                    #-newkey rsa:2048: generate a new RSA private key with a length of 2048 bits
+        -keyout "$SSL_DIR/nginx.key" \                    #-keyout: specify the output file for the private key
+        -out "$SSL_DIR/nginx.crt" \                       #-out: specify the output file for the certificate
+        -subj "/CN=hhammiou.42.fr"                            #-subj: specify the subject of the certificate, including the common name (CN) which is typically the domain name of the server
+        -addext "subjectAltName=DNS:hhammiou.42.fr" \              #-addext: add an extension to the certificate, subjectAltName: specifies an alternative name for the certificate, DNS:hhammiou.42.fr: indicates that the alternative name is a DNS name (hhammiou.42.fr)
+
+        chmod 600 "$SSL_DIR/nginx.key"                      #chmod 600: set the file permissions of the private key file (nginx.key) to be readable and writable only by the owner (user) and not accessible by others
+        chmod 644 "$SSL_DIR/nginx.crt"                      #chmod 644: set the file permissions of the certificate file (nginx.crt) to be readable by everyone but writable only by the owner (user)
+    fi
+    exec nginx -g "daemon off;"    #exec: replace the current shell process with the specified command, nginx -g "daemon off;": start the NGINX server in the foreground, preventing it from running as a background daemon 
+```
+
+- The .key file contains the server's private key. It must remain secret because an attacker could use it to impersonate the server. The .crt file contains the public certificate, which browsers need to receive.

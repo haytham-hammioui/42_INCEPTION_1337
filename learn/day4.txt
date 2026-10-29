@@ -61,3 +61,9 @@ Container A                   Container B
  and from the container 2, "docker exec -it container2 bash" and ping container 1 : "ping container1"
  then "docker network inspect mynet" to see the details of the network and the containers connected to it and their IP addresses.
  to remove the network : "docker network rm mynet"
+
+   inception git:(main) ✗ docker network disconnect inception-test wordpress-test   # disconnects the wordpress-test container from the inception-test network, preventing it from communicating with other containers on that network.
+➜  inception git:(main) ✗ docker network connect \       # connects the wordpress-test container to the inception-test network with an alias, allowing it to communicate with other containers on that network.
+    --alias wordpress \
+    inception-test \
+    wordpress-test
