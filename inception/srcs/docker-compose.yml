@@ -1,0 +1,75 @@
+services:
+  mariadb:
+    build:
+      context: ./requirements/mariadb
+      dockerfile: Dockerfile
+    image: mariadb:inception
+    container_name: mariadb
+    restart: unless-stopped
+
+    secrets:
+      - db_password
+
+    volumes:
+      - mariadb_data:/var/lib/mysql
+
+    networks:
+      - inception
+  
+  wordpress:
+    build:
+      context: ./requirements/wordpress
+      dockerfile: Dockerfile
+    image: wordpress:inception
+    container_name: wordpress
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    secrets:
+      - db_password
+      - wp_admin_password
+
+    volumes:
+      - wordpress_data:/var/www/html
+
+    networks:
+      - inception
+
+    depends_on:
+      - mariadb
+  
+  nginx:
+    build:
+      context: ./requirements/nginx
+      dockerfile: Dockerfile
+    image: nginx:inception
+    container_name: nginx
+    restart: unless-stopped
+
+    ports:
+      - "443:443"
+
+    volumes:
+      - wordpress_data:/var/www/html:ro
+
+    networks:
+      - inception
+
+    depends_on:
+      - wordpress
+      
+volumes:
+  mariadb_data:
+  wordpress_data:
+
+networks:
+  inception:
+    driver: bridge
+
+secrets:
+  db_password:
+    file: ../secrets/db_password.txt
+  wp_admin_password:
+    file: ../secrets/wp_admin_password.txt
