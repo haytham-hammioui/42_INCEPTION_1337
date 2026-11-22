@@ -88,6 +88,29 @@ else
     echo "WordPress is already installed. Skipping installation."
 fi
 
+if ! wp user get "$WP_USER" --path="$WP_DIR" --allow-root \
+    >/dev/null 2>&1; then
+
+    if [ ! -s /run/secrets/wp_user_password ]; then
+        echo "ERROR: WordPress user password secret is missing!" >&2
+        exit 1
+    fi
+
+    echo "Creating second WordPress user..."
+
+    wp user create "$WP_USER" "$WP_USER_EMAIL" \
+        --role=subscriber \
+        --path="$WP_DIR" \
+        --allow-root \
+        --prompt=user_pass \
+        < /run/secrets/wp_user_password \
+        > /dev/null
+
+    echo "Second WordPress user created!"
+else
+    echo "Second WordPress user already exists."
+fi
+
 mkdir -p /run/php
 
 echo "Starting PHP-FPM..."
