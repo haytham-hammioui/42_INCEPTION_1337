@@ -1,0 +1,97 @@
+bonus 1: Redis Object Cache
+
+Redis: Redis is an in-memory data store. WordPress can use it to cache frequently accessed objects and query results, reducing 
+       repeated work against MariaDB.
+
+```
+                    WordPress + PHP-FPM
+                          ^ | 
+                          | | Redis object cache
+                          | |
+                    Redis — Port 6379
+                   Fast, in-memory cache
+        On a cache miss, WordPress can query MariaDB on port 3306
+
+                        MariaDB
+                  Persistent database
+```
+
+USER redis in dockerfile :  instruction tells Docker to switch from the default administrator account (root) to a limited, 
+                            non-privileged user named redis for all subsequent build steps and when running the container
+
+redis.conf
+```
+      bind 0.0.0.0        #this allows Redis to accept connections from any IP address, not just localhost.
+      protected-mode yes  #this enables Redis's built-in security feature that restricts access to the server from external clients.
+
+      port 6379           #this specifies the port on which Redis will listen for incoming connections. 
+
+      daemonize no        #this indicates that Redis should run in the foreground, which is typical for containerized environments.
+      supervised no       #this specifies that Redis should not be supervised by an external process manager.
+
+      logfile ""          #this indicates that Redis should not write logs to a file.
+      loglevel notice     #this sets the logging level to "notice," which means that Redis will log important events and warnings.
+
+      save ""             #this disables Redis's snapshotting feature, which is used for creating point-in-time backups of the data in memory.
+      appendonly no       #this disables Redis's append-only file (AOF) persistence feature, which is another way to persist data to disk.
+
+      maxmemory 64mb      #this sets the maximum amount of memory that Redis is allowed to use to 64 megabytes. 
+      maxmemory-policy allkeys-lru #this specifies the eviction policy that Redis should use when it reaches the maximum memory limit.
+                                    In this case, it uses the "allkeys-lru" policy, which means that Redis will evict the least 
+                                    recently used keys from memory when it needs to free up space.
+```
+
+to setup Redis Object Cache in WordPress
+```
+# ---------------------------------------
+# Redis Object Cache setup
+# ---------------------------------------
+
+echo "Configuring WordPress Redis cache..."
+
+WP="/usr/local/bin/wp --path=/var/www/html --allow-root"
+
+# Configure wp-config.php automatically.
+$WP config set WP_REDIS_HOST redis
+$WP config set WP_REDIS_PORT 6379 --raw
+
+# Install the plugin only if missing.
+if ! $WP plugin is-installed redis-cache; then
+    echo "Installing Redis Object Cache plugin..."
+    $WP plugin install redis-cache --activate
+else
+    $WP plugin activate redis-cache
+fi
+
+# Wait for Redis to become available.
+ATTEMPT=0
+MAX_ATTEMPTS=30
+
+until php -r '
+    $redis = new Redis();
+    $redis->connect("redis", 6379, 1);
+    exit($redis->ping() ? 0 : 1);
+' >/dev/null 2>&1
+do
+    ATTEMPT=$((ATTEMPT + 1))
+
+    if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
+        echo "ERROR: Redis is unavailable!" >&2
+        exit 1
+    fi
+
+    echo "Waiting for Redis... ($ATTEMPT/$MAX_ATTEMPTS)"
+    sleep 1
+done
+
+# Enable the persistent object-cache drop-in.
+$WP redis enable
+
+# Verify Redis status.
+$WP redis status
+
+# Ensure PHP-FPM can access plugin files.
+chown -R www-data:www-data /var/www/html/wp-content
+
+echo "Redis Object Cache configured successfully!"
+```

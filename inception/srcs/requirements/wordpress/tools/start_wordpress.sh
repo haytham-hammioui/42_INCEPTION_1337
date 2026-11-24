@@ -115,4 +115,68 @@ mkdir -p /run/php
 
 echo "Starting PHP-FPM..."
 
+# ---------------------------------------
+# Redis Object Cache Setup
+# ---------------------------------------
+
+echo "Setting up Redis Object Cache..."
+
+WP="/usr/local/bin/wp --path=/var/www/html --allow-root"
+
+# Configure the Redis connection.
+$WP config set WP_REDIS_HOST redis
+$WP config set WP_REDIS_PORT 6379 --raw
+
+# Install and activate the plugin if necessary.
+if ! $WP plugin is-installed redis-cache; then
+    echo "Installing Redis plugin..."
+    if ! $WP plugin install redis-cache --activate; then
+        echo "WARNING: Redis plugin installation failed." >&2
+    fi
+elif ! $WP plugin is-active redis-cache; then
+    echo "Activating Redis plugin..."
+    $WP plugin activate redis-cache || true
+else
+    echo "Redis plugin already active."
+fi
+
+# Wait for Redis to become available.
+ATTEMPT=0
+REDIS_READY=0
+
+while [ "$ATTEMPT" -lt 30 ]; do
+    if php -r '
+        try {
+            $redis = new Redis();
+            $redis->connect("redis", 6379, 2);
+            exit($redis->ping() ? 0 : 1);
+        } catch (Throwable $e) {
+            exit(1);
+        }
+    ' >/dev/null 2>&1; then
+        REDIS_READY=1
+        break
+    fi
+
+    ATTEMPT=$((ATTEMPT + 1))
+    echo "Waiting for Redis ($ATTEMPT/30)..."
+    sleep 1
+done
+
+if [ "$REDIS_READY" -eq 1 ] && $WP plugin is-active redis-cache; then
+    echo "Redis connection successful!"
+
+    if $WP redis enable; then
+        echo "Redis Object Cache enabled!"
+    else
+        echo "WARNING: Redis cache enable failed." >&2
+    fi
+else
+    echo "WARNING: Redis cache unavailable; continuing without cache." >&2
+fi
+
+echo "Redis setup finished."
+
+echo "Starting PHP-FPM..."
+
 exec php-fpm8.2 -F
