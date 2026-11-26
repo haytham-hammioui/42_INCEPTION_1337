@@ -1,4 +1,4 @@
-bonus 1: Redis Object Cache
+# bonus 1: Redis Object Cache
 
 Redis: Redis is an in-memory data store. WordPress can use it to cache frequently accessed objects and query results, reducing 
        repeated work against MariaDB.
@@ -94,4 +94,142 @@ $WP redis status
 chown -R www-data:www-data /var/www/html/wp-content
 
 echo "Redis Object Cache configured successfully!"
+```
+
+# BONUS 2: FTP (File Transfer Protocol)
+
+FTP (File Transfer Protocol) is a network protocol used to transfer files between a client and a server.
+"magine you have your WordPress website running inside Docker, and you want to upload an image, download a file, or modify a website 
+asset from another computer.
+Instead of entering the WordPress container manually, you can connect using an FTP client.
+```
+        Your Ubuntu workstation
+         FTP client (FileZilla)
+                ||
+                ||FTP / FTPS connection
+            FTP container
+            vsftpd server
+                ||
+                ||Shared named volume
+            wordpress_data
+        WordPress website files
+```
+
+ - It uses two channels:
+Channel	            Purpose
+Control connection	Authentication and commands, commonly TCP port 21
+Data connection     File uploads, downloads, and directory listings
+
+ - There are two ways to establish the data connection.
+Active FTP : The server initiates the data connection back to the client. This can be difficult when clients are behind NAT or firewalls.
+
+Passive FTP: The server announces a data port, and the client initiates the connection. This is usually easier with Docker and NAT.
+
+- Port 21 handles the control connection, while 21100–21110 is an example passive data-port range.
+
+```
+# ==================================
+# 1. SERVER LISTENING
+# ==================================
+
+listen=YES
+# Run vsftpd as a standalone FTP server that listens for connections.
+
+listen_ipv6=NO
+# Disable the IPv6 listening mode. We use IPv4.
+
+
+# ==================================
+# 2. USER AUTHENTICATION
+# ==================================
+
+anonymous_enable=NO
+# Don't allow people to connect without a username and password.
+
+local_enable=YES
+# Allow Linux users created inside the FTP container to log in.
+
+write_enable=YES
+# Allow authenticated users to upload, delete, or modify files,
+# if their Linux permissions allow it.
+
+
+# ==================================
+# 3. FILE PERMISSIONS
+# ==================================
+
+local_umask=022
+# Set default permissions for newly uploaded files.
+# Usually files get 644 (rw-r--r--) and directories get 755 (rwxr-xr-x).
+
+chroot_local_user=YES
+# Lock FTP users inside their assigned directory.
+# They cannot browse the rest of the container's filesystem.
+
+allow_writeable_chroot=NO
+# For security, don't allow the FTP user's chroot root directory
+# to be writable by that user.
+# We will create a separate writable directory for uploads.
+
+
+# ==================================
+# 4. PASSIVE FTP MODE
+# ==================================
+
+pasv_enable=YES
+# Enable passive FTP mode.
+# The client starts the data connection to the FTP server.
+
+pasv_min_port=21100
+# First port Redis? NO — first port FTP can use for passive data transfers.
+
+pasv_max_port=21110
+# Last port FTP can use for passive data transfers.
+# Together, FTP can use ports 21100 through 21110.
+
+
+# ==================================
+# 5. LOGGING
+# ==================================
+
+xferlog_enable=YES
+# Enable logs for file transfers, such as uploads and downloads.
+
+log_ftp_protocol=YES
+# Log FTP commands and responses to help with debugging.
+
+
+# ==================================
+# 6. SECURITY / SANDBOX
+# ==================================
+
+seccomp_sandbox=NO
+# Disable vsftpd's seccomp sandbox.
+# Sometimes used to work around compatibility problems.
+# It reduces security, so don't use it unless necessary.
+
+
+# ==================================
+# 7. TLS / ENCRYPTION
+# ==================================
+
+ssl_enable=YES
+# Enable TLS encryption support for FTP (FTPS).
+
+force_local_logins_ssl=YES
+# Require a secure TLS connection when users log in.
+# Protects usernames and passwords during authentication.
+
+force_local_data_ssl=YES
+# Require TLS encryption when transferring files and directory listings.
+
+ssl_tlsv1=YES
+# Enable the TLS protocol family.
+# This alone does NOT guarantee only TLS 1.2 or TLS 1.3.
+
+ssl_sslv2=NO
+# Disable the old and insecure SSLv2 protocol.
+
+ssl_sslv3=NO
+# Disable the old and insecure SSLv3 protocol.
 ```
