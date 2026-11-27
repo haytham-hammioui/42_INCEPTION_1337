@@ -345,3 +345,84 @@ echo "Starting vsftpd..."
 exec /usr/sbin/vsftpd /etc/vsftpd.conf           # Replace the shell with vsftpd (PID 1).
 ```
 
+# bonus 3: static web site
+
+A static website consists of files such as HTML, CSS, JavaScript, and images.
+
+Unlike WordPress, it doesn't require PHP-FPM or MariaDB to generate its pages.
+
+We'll create a separate Docker container to serve these files.
+```
+        Browser
+    localhost:8080
+          ||
+    Static Website Container
+        Lighttpd web server
+          ||
+    HTML + CSS + JavaScript
+    Portfolio website files
+```
+We'll use Lighttpd as the web server. It's lightweight, works well with static files, and is separate from your mandatory NGINX container.
+
+For local testing, we'll publish port 8080, which is allowed for bonus services.
+
+```
+FROM debian:bookworm
+
+# Install a lightweight web server.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    lighttpd \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy our custom server configuration.
+COPY conf/lighttpd.conf /etc/lighttpd/lighttpd.conf
+
+# Copy the static website into the image.
+COPY website/ /var/www/html/
+
+# Document the HTTP port.
+EXPOSE 8080
+
+# Run Lighttpd in the foreground as PID 1.
+CMD ["lighttpd", "-D", "-f", "/etc/lighttpd/lighttpd.conf"]
+```
+
+```
+server.modules = ( "mod_access", "mod_accesslog" )
+
+server.document-root = "/var/www/html"
+# Directory containing our HTML, CSS and JavaScript files.
+
+server.port = 8080
+# Lighttpd listens on port 8080.
+
+server.bind = "0.0.0.0"
+# Accept connections through the container network interface.
+
+server.username = "www-data"
+# Run worker processes with the www-data user.
+
+server.groupname = "www-data"
+# Use the www-data group.
+
+server.pid-file = "/run/lighttpd.pid"
+# Store the server's process ID.
+
+index-file.names = ( "index.html" )
+# Open index.html when someone visits the website root.
+
+mimetype.assign = (
+    ".html" => "text/html",
+    ".css"  => "text/css",
+    ".js"   => "application/javascript",
+    ".png"  => "image/png",
+    ".jpg"  => "image/jpeg",
+    ".svg"  => "image/svg+xml",
+    ""      => "application/octet-stream"
+)
+# Tell the browser what type of file it receives.
+
+accesslog.filename = "/dev/stdout"
+# Send access logs to Docker logs.
+```
