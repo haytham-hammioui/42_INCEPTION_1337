@@ -101,6 +101,20 @@ services:
 
     depends_on:
       - wordpress
+
+  static_website:
+    build:
+      context: ./requirements/bonus/static_website
+      dockerfile: Dockerfile
+    image: static_website:inception
+    container_name: static_website
+    restart: unless-stopped
+
+    ports:
+      - "8080:8080"
+
+    networks:
+      - inception
       
 volumes:
   mariadb_data:
