@@ -7,6 +7,9 @@ RUN apt-get update && \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
+RUN mkdir -p /var/run/vsftpd/empty && \
+    chmod 755 /var/run/vsftpd/empty
+
 COPY conf/vsftpd.conf /etc/vsftpd.conf
 
 COPY tools/start_ftp.sh /usr/local/bin/start_ftp.sh

@@ -1,7 +1,6 @@
-
 #!/bin/sh
 
-set -eu  # Exit on errors and undefined variables.
+set -eu
 
 FTP_USER="ftpuser"                              # Name of our FTP user.
 FTP_PASSWORD_FILE="/run/secrets/ftp_password"   # Docker secret containing the FTP password.
@@ -11,49 +10,50 @@ SSL_DIR="/etc/vsftpd/ssl"                       # Directory for the TLS certific
 
 echo "Starting FTP initialization..."
 
+mkdir -p /run/vsftpd/empty
+chmod 755 /run/vsftpd/empty
+
 # ==========================================
 # 1. CREATE THE FTP USER
 # ==========================================
 
-if ! id "$FTP_USER" >/dev/null 2>&1; then      # Check if the FTP user doesn't exist.
-    useradd -m -s /usr/sbin/nologin "$FTP_USER" # Create the user without normal shell access.
+if ! id "$FTP_USER" >/dev/null 2>&1; then
+    useradd -m -s /usr/sbin/nologin "$FTP_USER"
 fi
 
 # ==========================================
 # 2. CONFIGURE THE PASSWORD
 # ==========================================
 
-if [ ! -r "$FTP_PASSWORD_FILE" ]; then          # Check that the password secret is readable.
+if [ ! -r "$FTP_PASSWORD_FILE" ]; then
     echo "ERROR: FTP password secret missing!" >&2
     exit 1
 fi
 
-FTP_PASSWORD="$(cat "$FTP_PASSWORD_FILE")"     # Read the password from the Docker secret.
-
-if [ -z "$FTP_PASSWORD" ]; then                 # Reject an empty password.
+FTP_PASSWORD="$(cat "$FTP_PASSWORD_FILE")"     
+if [ -z "$FTP_PASSWORD" ]; then                 
     echo "ERROR: FTP password is empty!" >&2
     exit 1
 fi
 
-printf '%s:%s\n' "$FTP_USER" "$FTP_PASSWORD" | chpasswd  # Set the FTP user's password.
+printf '%s:%s\n' "$FTP_USER" "$FTP_PASSWORD" | chpasswd
 
-unset FTP_PASSWORD                              # Remove the shell variable.
+unset FTP_PASSWORD                              
 
 # ==========================================
 # 3. ALLOW FTP AUTHENTICATION
 # ==========================================
 
-if ! grep -qxF /usr/sbin/nologin /etc/shells; then  # Check if nologin is accepted by PAM.
-    echo "/usr/sbin/nologin" >> /etc/shells          # Allow FTP login without allowing shell access.
+if ! grep -qxF /usr/sbin/nologin /etc/shells; then
+    echo "/usr/sbin/nologin" >> /etc/shells
 fi
 
 # ==========================================
 # 4. PREPARE THE WORDPRESS VOLUME
 # ==========================================
 
-mkdir -p "$UPLOADS_DIR"                        # Create the uploads folder if missing.
-
-usermod -aG www-data "$FTP_USER"                # Add ftpuser to the WordPress group.
+mkdir -p "$UPLOADS_DIR"
+usermod -aG www-data "$FTP_USER"
 
 chgrp www-data "$UPLOADS_DIR"
 chmod 2775 "$UPLOADS_DIR"
