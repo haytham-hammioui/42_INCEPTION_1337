@@ -426,3 +426,63 @@ mimetype.assign = (
 accesslog.filename = "/dev/stdout"
 # Send access logs to Docker logs.
 ```
+
+#bonus 4 :adminer
+
+Adminer is a lightweight web interface for managing databases.
+
+Instead of typing SQL commands in the MariaDB terminal, you can use your browser to inspect tables, execute queries, and manage database records.
+
+Our architecture will be:
+```
+Browser → Adminer container → MariaDB container
+                 HTTP             MySQL :3306
+```
+
+bonus 5: portainer:
+Portainer is a web interface for managing Docker infrastructure.
+
+Instead of doing everything through the terminal, you can use a dashboard to inspect containers, images, networks, volumes, and logs
+
+```
+FROM debian:13
+# Use Debian 13 as the base operating system for our image.
+
+RUN apt-get update && \
+# Update the list of available Debian packages.
+
+    apt-get install -y \
+# Install packages automatically without asking for confirmation.
+
+    curl \
+# Tool used to download files from the internet.
+
+    tar \
+# Tool used to extract .tar.gz archives.
+
+    && rm -rf /var/lib/apt/lists/*
+# Remove downloaded package lists to reduce image size.
+
+
+RUN curl -L https://github.com/portainer/portainer/releases/download/2.33.6/portainer-2.33.6-linux-amd64.tar.gz -o portainer.tar.gz \
+# Download Portainer version 2.33.6.
+# -L follows redirects, -o specifies the downloaded filename.
+
+    && tar -xvzf portainer.tar.gz -C /usr/local/bin --strip-components=1 \
+# Extract the archive into /usr/local/bin.
+# -x extracts, -v shows files, -z handles gzip, -f specifies the archive.
+# -C specifies the destination directory.
+# --strip-components=1 removes the first folder level inside the archive.
+
+    && rm portainer.tar.gz
+# Delete the downloaded archive after extracting it.
+
+
+EXPOSE 9443
+# Document port 9443, used by Portainer's HTTPS web interface.
+
+
+CMD ["/usr/local/bin/portainer"]
+# Start Portainer when the container runs.
+# Portainer becomes the container's main process (PID 1).
+```

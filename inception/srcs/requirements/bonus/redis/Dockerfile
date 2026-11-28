@@ -7,12 +7,8 @@ RUN apt-get update && \
 
 COPY conf/redis.conf /etc/redis/redis.conf
 
-COPY tools/start_redis.sh /usr/local/bin/start_redis.sh
-
-RUN chmod +x /usr/local/bin/start_redis.sh
+EXPOSE 6379
 
 USER redis
 
-EXPOSE 6379
-
-ENTRYPOINT ["/usr/local/bin/start_redis.sh"]
+CMD ["redis-server", "/etc/redis/redis.conf"]
