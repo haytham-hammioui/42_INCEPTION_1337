@@ -15,7 +15,7 @@ prepare:
 	@echo "$(GREEN)Preparing Inception...$(RESET)"
 	@mkdir -p $(DATA_PATH)/mariadb $(DATA_PATH)/wordpress
 	@test -f srcs/.env || (echo "$(RED)Missing srcs/.env$(RESET)"; exit 1)
-	@for name in db_password wp_admin_password wp_user_password; do \
+	@for name in db_password wp_admin_password wp_user_password ftp_password; do \
 		test -s secrets/$$name.txt || { \
 			echo "$(RED)Missing or empty secret: $$name$(RESET)"; \
 			exit 1; \

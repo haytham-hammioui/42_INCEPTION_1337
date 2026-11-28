@@ -133,6 +133,27 @@ services:
 
     depends_on:
       - mariadb
+
+  
+  portainer:
+    build:
+      context: ./requirements/bonus/portainer
+      dockerfile: Dockerfile
+
+    image: portainer:inception
+    container_name: portainer
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:9443:9443"
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+
+    networks:
+      - inception
+
       
 volumes:
   mariadb_data:
@@ -148,6 +169,9 @@ volumes:
       type: none
       o: bind
       device: ${HOME}/data/wordpress
+  
+  portainer_data:
+    driver: local
 
 networks:
   inception:
