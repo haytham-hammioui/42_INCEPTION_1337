@@ -96,6 +96,16 @@ chown -R www-data:www-data /var/www/html/wp-content
 echo "Redis Object Cache configured successfully!"
 ```
 
+to tested
+```
+docker exec wordpress wp redis status --allow-root
+
+docker exec redis redis-cli INFO stats | grep cache_hits
+
+
+Visit your WordPress homepage and refresh it a few times, then run the command again:
+```
+
 # BONUS 2: FTP (File Transfer Protocol)
 
 FTP (File Transfer Protocol) is a network protocol used to transfer files between a client and a server.
@@ -345,6 +355,19 @@ echo "Starting vsftpd..."
 exec /usr/sbin/vsftpd /etc/vsftpd.conf           # Replace the shell with vsftpd (PID 1).
 ```
 
+to tested
+```
+echo "Hello correcteur! This file was uploaded using FTPS." > /tmp/inception-proof.txt
+
+curl --ssl-reqd -k \
+  -u ftpuser \
+  -T /tmp/inception-proof.txt \
+  ftp://127.0.0.1:21/uploads/inception-proof.txt
+
+docker exec wordpress \
+  cat /var/www/html/wp-content/uploads/inception-proof.txt
+```
+
 # bonus 3: static web site
 
 A static website consists of files such as HTML, CSS, JavaScript, and images.
@@ -427,6 +450,11 @@ accesslog.filename = "/dev/stdout"
 # Send access logs to Docker logs.
 ```
 
+to tested:
+```
+http://localhost:8080
+```
+
 #bonus 4 :adminer
 
 Adminer is a lightweight web interface for managing databases.
@@ -437,6 +465,34 @@ Our architecture will be:
 ```
 Browser → Adminer container → MariaDB container
                  HTTP             MySQL :3306
+```
+
+to tested
+```
+Open http://localhost:8081 and log into the wordpress database.
+
+In Adminer's SQL command section, execute:
+CREATE TABLE IF NOT EXISTS inception_defense (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    message VARCHAR(255) NOT NULL
+);
+
+INSERT INTO inception_defense (message)
+VALUES ('Hello from Adminer!');
+
+SELECT * FROM inception_defense;
+
+
+Now verify that MariaDB actually stored the row.
+
+For example, use your existing database-authentication method to run:
+SELECT * FROM wordpress.inception_defense;
+
+
+This proves Adminer isn't merely displaying a dashboard; it's connected to your real MariaDB service.
+
+After the demonstration, clean up the test table in Adminer:
+DROP TABLE inception_defense;
 ```
 
 bonus 5: portainer:
@@ -485,4 +541,9 @@ EXPOSE 9443
 CMD ["/usr/local/bin/portainer"]
 # Start Portainer when the container runs.
 # Portainer becomes the container's main process (PID 1).
+```
+
+to tested
+```
+Open https://localhost:9443
 ```
