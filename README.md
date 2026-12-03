@@ -12,6 +12,8 @@
 ![Services](https://img.shields.io/badge/Services-8-0891b2?style=flat-square)
 ![Bonuses](https://img.shields.io/badge/Bonuses-5-16a34a?style=flat-square)
 
+**[📚 Learning notes](docs/learn/)** · **[🗺️ Study roadmap](docs/Roadmap.md)** · **[🐳 Implementation](inception/)** · **[🧪 Defense guide](docs/DEFENSE_GUIDE.md)**
+
 </div>
 
 ---
@@ -22,7 +24,7 @@
 
 This repository is organized for **two types of readers**:
 
-- **Learners:** begin with [`Roadmap.md`](Roadmap.md) and browse the [`learn/`](learn/) directory for study material.
+- **Learners:** begin with [`docs/Roadmap.md`](docs/Roadmap.md) and browse the [`docs/learn/`](docs/learn/) directory for study material.
 - **Builders:** examine [`inception/`](inception/) for Dockerfiles, configuration files, startup scripts and operating instructions.
 
 The implementation contains **3 mandatory services** and **5 bonus services**. It is a **local learning/evaluation setup**, not a production-ready deployment.
@@ -37,10 +39,7 @@ The implementation contains **3 mandatory services** and **5 bonus services**. I
 2. NGINX terminates TLS and sends PHP requests to **WordPress + PHP-FPM** using **FastCGI on port 9000**.
 3. WordPress accesses **MariaDB** over the Docker bridge network on **port 3306**.
 4. **Redis** caches WordPress objects in memory on internal port **6379**.
-5. **FTP/FTPS** and WordPress share the `wordpress_data` volume.
-6. **Adminer** talks to MariaDB.
-7. **Portainer** manages Docker through the local Docker socket.
-8. **Lighttpd** serves a separate static portfolio.
+5. **FTP/FTPS** and WordPress share the `wordpress_data` volume; **Adminer** talks to MariaDB; **Portainer** manages Docker through the local Docker socket; **Lighttpd** serves a separate static portfolio.
 
 > Docker Compose creates a user-defined bridge network called `inception` (typically `srcs_inception` at runtime). Containers resolve each other by service name, e.g. `mariadb` and `redis`, instead of hardcoding IP addresses.
 
@@ -64,15 +63,15 @@ The implementation contains **3 mandatory services** and **5 bonus services**. I
 ```text
 42_INCEPTION_1337/
 ├── README.md                 # You are here
-├── Roadmap.md                # Day-by-day Docker and Inception learning path
-├── learn/                    # Learning materials and notes
-│   └── README.md             # Suggested starting point
 ├── inception.pdf             # 42 Inception project subject
 ├── assets/
 │   ├── architecture.svg      # Source-friendly vector diagram
 │   └── architecture.png      # PNG version of the same diagram
 ├── docs/
-│   └── DEFENSE_GUIDE.md      # Small, real functional tests for evaluation
+│   ├── README.md             # Index of the learning and evaluation docs
+│   ├── Roadmap.md            # Day-by-day learning path (your existing file)
+│   ├── learn/                # What I learned while following the roadmap
+│   └── DEFENSE_GUIDE.md      # Real tests + how to change service ports
 └── inception/                # Runnable Docker Compose project
     ├── Makefile
     ├── README.md
@@ -191,14 +190,16 @@ A running container isn't enough for a defense. Show actual behavior:
 | Adminer | Log in using `mariadb` as the server name and inspect the WordPress tables |
 | Portainer | View eight containers, inspect logs and restart a noncritical service |
 
-**[➡️ Open the step-by-step defense guide](docs/DEFENSE_GUIDE.md)** for commands that demonstrate real functionality, not only HTTP status codes.
+**[➡️ Open the step-by-step defense guide](docs/DEFENSE_GUIDE.md)** for commands that demonstrate real functionality, not only HTTP status codes. The guide also includes **[how to change NGINX, WordPress/PHP-FPM and MariaDB ports](docs/DEFENSE_GUIDE.md#10-changing-ports-for-the-three-mandatory-services)** for learning and defense questions.
 
 ## 📚 Learning journey
 
+The **roadmap** is the learning plan, while **`docs/learn/`** contains the concepts, notes and exercises I studied while following it. Both resources live under **`docs/`** in this documentation layout.
+
 Want to **understand Inception before copying Dockerfiles**? Start here:
 
-**[📘 Browse `learn/`](learn/)** — personal notes and learning resources.  
-**[🗓️ Follow `Roadmap.md`](Roadmap.md)** — Linux processes, Docker fundamentals, networking, Compose, volumes, secrets, MariaDB, PHP-FPM, WordPress, NGINX/TLS and testing.  
+**[📘 Browse `docs/learn/`](docs/learn/)** — personal notes and learning resources.  
+**[🗓️ Follow `docs/Roadmap.md`](docs/Roadmap.md)** — Linux processes, Docker fundamentals, networking, Compose, volumes, secrets, MariaDB, PHP-FPM, WordPress, NGINX/TLS and testing.  
 **[📄 Read the subject](inception.pdf)** — check the exact requirements for your own evaluation.  
 **[🛠️ Explore the implementation](inception/README.md)** — source structure, configuration and runtime documentation.
 
