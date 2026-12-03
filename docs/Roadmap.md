@@ -1,3 +1,11 @@
+# Inception Learning Roadmap
+
+[← Documentation hub](README.md) · [🏠 Repository home](../README.md) · [📘 Notes from this roadmap](learn/) · [🧪 Defense guide](DEFENSE_GUIDE.md)
+
+> This roadmap lives in `docs/Roadmap.md`. The learning notes are in `docs/learn/`; the runnable Docker project is in `inception/` at the repository root. The directory tree at the end describes the current project layout, not an extra Docker build context.
+
+---
+
 # 📅 Day 0 — Linux Process & Service Fundamentals
 
 **Goal:**
@@ -825,7 +833,7 @@ Day 17 — Redis
 Day 18 — FTP
 Day 19 — Static website
 Day 20 — Adminer
-Day 21 — Your own service
+Day 21 — Portainer (free-choice service)
 
 But don't necessarily spend five full days if you can complete them faster.
 
@@ -833,20 +841,49 @@ Remember: the official subject says mandatory must be perfect before bonus is ev
 
 ---
 
-## 🔑 Key Files You'll Own
+## 🔑 Project Structure — Where Files Actually Live
+
+The **repository root** contains the learning materials. The Docker project and `Makefile` are inside `inception/`.
+
+```text
+42_INCEPTION_1337/
+├── README.md                      # Project landing page
+├── assets/
+│   ├── architecture.svg
+│   └── architecture.png
+├── docs/
+│   ├── README.md                 # Documentation index
+│   ├── Roadmap.md                # This roadmap
+│   ├── learn/                    # My notes and exercises
+│   └── DEFENSE_GUIDE.md          # Evaluation tests and port changes
+└── inception/                    # Runnable Docker project
+    ├── Makefile
+    ├── README.md
+    ├── USER_DOC.md
+    ├── DEV_DOC.md
+    ├── secrets/                  # Local files; NEVER commit
+    │   ├── db_password.txt
+    │   ├── wp_admin_password.txt
+    │   ├── wp_user_password.txt
+    │   └── ftp_password.txt
+    └── srcs/
+        ├── .env                  # Local config; NEVER commit
+        ├── docker-compose.yml
+        └── requirements/
+            ├── nginx/
+            ├── wordpress/
+            ├── mariadb/
+            └── bonus/
+                ├── redis/
+                ├── ftp/
+                ├── static_website/
+                ├── adminer/
+                └── portainer/
 ```
-srcs/
-  docker-compose.yml
-  .env
-  requirements/
-    nginx/       Dockerfile, conf/, tools/entrypoint.sh
-    wordpress/   Dockerfile, conf/, tools/entrypoint.sh
-    mariadb/     Dockerfile, conf/, tools/entrypoint.sh
-secrets/
-  credentials.txt, db_password.txt, db_root_password.txt
-Makefile
-README.md / USER_DOC.md / DEV_DOC.md
-```
+
+**Important:** After cloning the repository, use `cd 42_INCEPTION_1337/inception` before running `make`. The secret files, `.env`, and `/home/<login>/data/` directories are created locally and should not be committed to Git.
+
+**Navigate:** [README](../README.md) · [Docs index](README.md) · [Learning notes](learn/) · [Implementation](../inception/)
 
 ## 📚 Essential References
 - [Docker docs](https://docs.docker.com/)

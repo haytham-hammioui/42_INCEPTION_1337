@@ -12,7 +12,7 @@
 ![Services](https://img.shields.io/badge/Services-8-0891b2?style=flat-square)
 ![Bonuses](https://img.shields.io/badge/Bonuses-5-16a34a?style=flat-square)
 
-**[📚 Learning notes](docs/learn/)** · **[🗺️ Study roadmap](docs/Roadmap.md)** · **[🐳 Implementation](inception/)** · **[🧪 Defense guide](docs/DEFENSE_GUIDE.md)**
+**[🗺️ Roadmap](docs/Roadmap.md)** · **[📘 Learning notes](docs/learn/)** · **[📂 Docs index](docs/README.md)** · **[🐳 Implementation](inception/)** · **[🧪 Defense guide](docs/DEFENSE_GUIDE.md)**
 
 </div>
 
@@ -63,14 +63,13 @@ The implementation contains **3 mandatory services** and **5 bonus services**. I
 ```text
 42_INCEPTION_1337/
 ├── README.md                 # You are here
-├── inception.pdf             # 42 Inception project subject
 ├── assets/
 │   ├── architecture.svg      # Source-friendly vector diagram
 │   └── architecture.png      # PNG version of the same diagram
 ├── docs/
 │   ├── README.md             # Index of the learning and evaluation docs
 │   ├── Roadmap.md            # Day-by-day learning path (your existing file)
-│   ├── learn/                # What I learned while following the roadmap
+│   ├── learn/                # Notes organized around the roadmap
 │   └── DEFENSE_GUIDE.md      # Real tests + how to change service ports
 └── inception/                # Runnable Docker Compose project
     ├── Makefile
@@ -194,13 +193,13 @@ A running container isn't enough for a defense. Show actual behavior:
 
 ## 📚 Learning journey
 
-The **roadmap** is the learning plan, while **`docs/learn/`** contains the concepts, notes and exercises I studied while following it. Both resources live under **`docs/`** in this documentation layout.
+The **roadmap** is the learning plan, while **`docs/learn/`** contains the concepts, notes and exercises I studied while following it. These paths are relative to this root `README.md`; see the [documentation index](docs/README.md) for links relative to `docs/`. Both resources live under **`docs/`** in this documentation layout.
 
 Want to **understand Inception before copying Dockerfiles**? Start here:
 
 **[📘 Browse `docs/learn/`](docs/learn/)** — personal notes and learning resources.  
 **[🗓️ Follow `docs/Roadmap.md`](docs/Roadmap.md)** — Linux processes, Docker fundamentals, networking, Compose, volumes, secrets, MariaDB, PHP-FPM, WordPress, NGINX/TLS and testing.  
-**[📄 Read the subject](inception.pdf)** — check the exact requirements for your own evaluation.  
+**📄 Project subject** — use the official PDF supplied through the 42 platform for your evaluation.  
 **[🛠️ Explore the implementation](inception/README.md)** — source structure, configuration and runtime documentation.
 
 ### Concepts to understand before the defense
