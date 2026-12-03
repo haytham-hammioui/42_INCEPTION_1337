@@ -37,7 +37,10 @@ The implementation contains **3 mandatory services** and **5 bonus services**. I
 2. NGINX terminates TLS and sends PHP requests to **WordPress + PHP-FPM** using **FastCGI on port 9000**.
 3. WordPress accesses **MariaDB** over the Docker bridge network on **port 3306**.
 4. **Redis** caches WordPress objects in memory on internal port **6379**.
-5. **FTP/FTPS** and WordPress share the `wordpress_data` volume; **Adminer** talks to MariaDB; **Portainer** manages Docker through the local Docker socket; **Lighttpd** serves a separate static portfolio.
+5. **FTP/FTPS** and WordPress share the `wordpress_data` volume.
+6. **Adminer** talks to MariaDB.
+7. **Portainer** manages Docker through the local Docker socket.
+8. **Lighttpd** serves a separate static portfolio.
 
 > Docker Compose creates a user-defined bridge network called `inception` (typically `srcs_inception` at runtime). Containers resolve each other by service name, e.g. `mariadb` and `redis`, instead of hardcoding IP addresses.
 
