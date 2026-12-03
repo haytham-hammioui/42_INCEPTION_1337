@@ -12,8 +12,6 @@
 ![Services](https://img.shields.io/badge/Services-8-0891b2?style=flat-square)
 ![Bonuses](https://img.shields.io/badge/Bonuses-5-16a34a?style=flat-square)
 
-**[📚 Learning notes](learn/)** · **[🗺️ Study roadmap](Roadmap.md)** · **[🐳 Implementation](inception/)** · **[🧪 Defense guide](docs/DEFENSE_GUIDE.md)**
-
 </div>
 
 ---
